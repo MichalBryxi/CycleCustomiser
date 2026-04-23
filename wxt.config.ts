@@ -32,10 +32,7 @@ export default defineConfig({
     name: 'Cycle Customiser',
     description: 'Enhances the ERP rental page with configurable workflow helpers.',
     permissions: ['storage'],
-    host_permissions: [
-      'https://erp.app-room.ch/rental/*',
-      'https://erp.app-room.ch/org/storage/*',
-    ],
+    host_permissions: ['https://erp.app-room.ch/*'],
     action: {
       default_title: 'Cycle Customiser',
       default_popup: 'popup.html',
