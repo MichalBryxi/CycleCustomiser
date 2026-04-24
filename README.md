@@ -1,6 +1,6 @@
 # Cycle Customiser
 
-Chrome extension for `https://erp.app-room.ch/rental/rent` that injects configurable workflow helpers into the ERP rental page.
+Chrome extension for `https://erp.app-room.ch/*` that injects configurable workflow helpers into the ERP interface.
 
 ## Current feature
 
