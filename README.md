@@ -1,88 +1,67 @@
 # Cycle Customiser
 
-Chrome extension for `https://erp.app-room.ch/*` that injects configurable workflow helpers into the ERP interface.
+A Chrome/Edge extension that adds configurable workflow helpers to the [ERP](https://erp.app-room.ch). Each helper targets a specific bottleneck in the daily rental and check-in workflow and can be toggled individually from the settings page.
 
-## Current feature
+→ [Full feature descriptions and store listing copy](store/listing.md)
 
-- `rentalPrintButton`: adds a `Drücken` action to the row menu and prints the clicked row's currently visible columns as plain `key: value` lines.
+---
 
-## Stack
+## Features
 
-- WXT
-- TypeScript
-- Chrome Manifest V3
+### Rental — print current view
+**The problem:** Printing a rental's details requires navigating to a separate page, losing context.  
+**The fix:** Adds a "Print" button directly in each rental row's action menu. One click opens a clean print preview with the visible row data.
 
-## Local development
+### Rental — Unterschrift reminder
+**The problem:** Staff occasionally hands over equipment without collecting the customer's signature.  
+**The fix:** The signature button pulses red on every rental detail page — impossible to miss, impossible to forget.
 
-1. Install dependencies:
+### Customer registration → open rental
+**The problem:** Registering a new customer and immediately opening a rental for them requires navigating across multiple pages, searching for the customer, and manually selecting a duration.  
+**The fix:** Duration buttons (Half day / 1 day / 2 days) appear next to the registration form's submit button. Clicking one registers the customer *and* opens a new rental pre-filled with their name and the chosen duration — in one click.
 
-   ```bash
-   pnpm install
-   ```
+### Barcode check-in
+**The problem:** Checking articles back in requires finding each row in a table and editing the quantity by hand.  
+**The fix:** Adds a barcode scanner input to the storage order view. Scanning an article barcode finds the matching row and increments its check-in quantity automatically.
 
-2. Start the WXT dev workflow:
+### Check-in quantity warning
+**The problem:** It is easy to miss rows where the pending check-in quantity does not add up to the ordered quantity.  
+**The fix:** Colour-codes each row: yellow when the total will still fall short, green when it will exactly match. Rows already fully checked in stay neutral.
 
-   ```bash
-   pnpm dev
-   ```
+### Label printing by check-in quantity
+**The problem:** Opening the label print dialog requires re-entering the same quantities already visible in the check-in table.  
+**The fix:** Pre-fills the label print dialog with the current check-in quantities the moment it opens.
 
-   `pnpm dev` targets Chromium, should launch Chromium instead of Chrome, and opens `https://erp.app-room.ch/rental/rent` automatically. By default the repo looks for `/Applications/Chromium.app/Contents/MacOS/Chromium` on macOS and common Chromium paths on Linux.
+### Registration field customisation
+**The problem:** The customer registration form shows every field at equal prominence, and field labels may not match your staff's working language.  
+**The fix:** A per-field settings matrix lets you hide rarely-used fields behind a collapsible "Extra" section, mark fields as mandatory, and override labels in German, English, Italian and French.
 
-   If your Chromium binary lives elsewhere, override it explicitly:
+---
 
-   ```bash
-   CHROMIUM_BIN="/path/to/Chromium" pnpm dev
-   ```
-
-   On Linux, this is often one of:
-
-   ```bash
-   CHROMIUM_BIN="/usr/bin/chromium" pnpm dev
-   CHROMIUM_BIN="/usr/bin/chromium-browser" pnpm dev
-   ```
-
-3. Create the production build for packaging:
-
-   ```bash
-   pnpm build
-   ```
-
-4. Open the Extensions page in Chromium with `chrome://extensions`.
-5. Enable `Developer mode`.
-6. Click `Load unpacked`.
-7. Select `build/chromium-mv3-dev` when using `pnpm dev`.
-8. Select `build/chrome-mv3` when using `pnpm build`.
-9. After rebuilding, click the extension's `Reload` button in the Extensions page.
-
-## Packaging for the Chrome Web Store
-
-1. Increase the version in `package.json`.
-2. Build the Chrome Web Store ZIP package:
-
-   ```bash
-   pnpm zip
-   ```
-
-3. Upload the generated archive from `.output/*/*.zip` to the Chrome Web Store dashboard.
-3. Upload the generated archive from `build/*.zip` to the Chrome Web Store dashboard.
-
-Optional WXT submit helpers:
+## Development
 
 ```bash
-pnpm submit:init
-pnpm submit
+pnpm install
+pnpm dev          # Launches Chromium at erp.app-room.ch
+pnpm build        # Production build → build/chrome-mv3/
+pnpm zip          # Chrome Web Store ZIP
 ```
 
-## Manual verification checklist
+Chromium is auto-detected at `/Applications/Chromium.app/Contents/MacOS/Chromium` on macOS.  
+Override: `CHROMIUM_BIN="/path/to/chromium" pnpm dev`
 
-- Fresh install shows the popup checkbox enabled by default.
-- On `https://erp.app-room.ch/rental/rent`, opening a row action menu shows one `Drücken` button.
-- Clicking `Drücken` opens the extension print page and then Chrome's print dialog.
-- Disabling the feature in the popup suppresses the injected button without reinstalling.
+Load unpacked in `chrome://extensions`:
+- Dev: `build/chromium-mv3-dev`
+- Production: `build/chrome-mv3`
 
-## Chrome Web Store assets still needed outside this repo
+See [CLAUDE.md](CLAUDE.md) for architecture notes and contribution guidelines.
 
-- Store listing description text
-- Screenshots
-- Promo graphics if desired
-- Final branded icons if you want custom store and toolbar branding
+## Publishing
+
+```bash
+pnpm zip                  # builds the submission archive
+pnpm submit:init          # one-time: configure Chrome Web Store API credentials
+pnpm submit               # upload to Chrome Web Store (and Edge Add-ons if configured)
+```
+
+Store listing copy, screenshots, and privacy policy are in [store/](store/).
