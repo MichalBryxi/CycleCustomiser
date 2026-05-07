@@ -20,10 +20,7 @@ const EXTRA_SECTION_CONTENT_ATTRIBUTE = 'data-cycle-customer-registration-extra-
 const REQUIRED_FEEDBACK_ATTRIBUTE = 'data-cycle-required-feedback';
 const REQUIRED_STAR_ATTRIBUTE = 'data-cycle-required-star';
 const CHAR_BAR_ATTRIBUTE = 'data-cycle-char-bar';
-const NON_MANDATORY_FIELD_DEFAULTS = new Map<CustomerRegistrationFieldId, string>([
-  ['zip', '***'],
-  ['city', '***'],
-]);
+const NON_MANDATORY_FIELD_DEFAULTS = new Map<CustomerRegistrationFieldId, string>();
 const PHONE_FIELD_PREFILL = '+';
 const PHONE_FIELDS: CustomerRegistrationFieldId[] = ['mobile', 'phone_private', 'phone_work'];
 
