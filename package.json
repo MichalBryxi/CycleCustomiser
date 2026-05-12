@@ -2,6 +2,11 @@
   "name": "cycle-customiser",
   "version": "0.6.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/MichalBryxi/cycle-customiser"
+  },
+  "homepage": "https://github.com/MichalBryxi/cycle-customiser",
   "type": "module",
   "packageManager": "pnpm@10.26.2",
   "scripts": {

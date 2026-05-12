@@ -32,6 +32,7 @@ export default defineConfig({
   manifest: {
     name: 'Cycle Customiser',
     description: 'Customises the ERP interface with configurable workflow helpers.',
+    homepage_url: 'https://github.com/MichalBryxi/cycle-customiser',
     permissions: ['storage', 'webNavigation'],
     host_permissions: ['https://erp.app-room.ch/*'],
     action: {
