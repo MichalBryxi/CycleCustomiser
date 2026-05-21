@@ -1,6 +1,6 @@
 {
   "name": "cycle-customiser",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "private": true,
   "repository": {
     "type": "git",
@@ -16,9 +16,11 @@
     "clean": "wxt clean",
     "submit": "wxt submit",
     "postinstall": "wxt prepare",
-    "release:patch": "npm version patch && pnpm build && pnpm zip",
-    "release:minor": "npm version minor && pnpm build && pnpm zip",
-    "release:major": "npm version major && pnpm build && pnpm zip"
+    "version": "git add -A",
+    "postversion": "pnpm build && pnpm zip && git push && git push --tags",
+    "release:patch": "npm version patch",
+    "release:minor": "npm version minor",
+    "release:major": "npm version major"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.313",
