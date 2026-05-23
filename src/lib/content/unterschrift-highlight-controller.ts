@@ -1,10 +1,10 @@
 import { injectStyle } from './inject-style';
 
-const STYLE_ID = 'cycle-unterschrift-flash-style';
-const MANAGED_ATTRIBUTE = 'data-cycle-unterschrift-highlight';
+const STYLE_ID = 'cycle-signature-flash-style';
+const MANAGED_ATTRIBUTE = 'data-cycle-signature-highlight';
 
 const KEYFRAMES = `
-@keyframes cycle-unterschrift-flash {
+@keyframes cycle-signature-flash {
   0%, 100% {
     background-color: #dc3545;
     border-color: #dc3545;
@@ -29,6 +29,6 @@ export class UnterschriftHighlightController {
     injectStyle(STYLE_ID, KEYFRAMES);
 
     btn.setAttribute(MANAGED_ATTRIBUTE, 'true');
-    btn.style.animation = 'cycle-unterschrift-flash 1.5s ease-in-out infinite';
+    btn.style.animation = 'cycle-signature-flash 1.5s ease-in-out infinite';
   }
 }
