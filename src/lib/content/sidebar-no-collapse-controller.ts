@@ -3,10 +3,12 @@ import { injectStyle } from './inject-style';
 const STYLE_ID = 'cycle-sidebar-no-collapse';
 
 // Prevents the ERP from collapsing the sidebar content to width: 0.
-// The override targets the same selector the ERP uses so specificity is equal;
-// !important wins over the inline rule the framework applies.
+// We intentionally omit the data-v-* scoped attribute the ERP uses — that
+// attribute is a Vue build-time ID that changes whenever the component is
+// recompiled. The stable class names are sufficient; !important handles
+// specificity.
 const CSS = `
-  .sidebar-menu.collapsed .content[data-v-d9887902] {
+  .sidebar-menu.collapsed .content {
     width: var(--sidebar-width, 248px) !important;
   }
 `;
