@@ -33,7 +33,7 @@ export default defineConfig({
     name: 'Cycle Customiser',
     description: 'Customises the ERP interface with configurable workflow helpers.',
     homepage_url: 'https://github.com/MichalBryxi/cycle-customiser',
-    permissions: ['storage', 'webNavigation'],
+    permissions: ['storage', 'webNavigation', 'scripting'],
     host_permissions: ['https://erp.app-room.ch/*'],
     // The CUPS server address is user-configured per device (options page), so its
     // origin is requested at runtime via chrome.permissions.request() rather than
