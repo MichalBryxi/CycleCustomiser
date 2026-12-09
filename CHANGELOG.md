@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.28.2] - 2026-12-09
+
+### Fixes
+- **Fahrzeuglager — "In Shop aktualisieren"**: the result of each save is now taken from the ERP's own success/error messages (toastr), so a save the ERP rejected is reported as failed instead of updated. All ERP messages are listed as the reason in the panel and the CSV.
+- If the ERP returns the vehicle list after the save, the result is read there instead of being reported as "Detailseite wurde nicht geöffnet". A pencil click that does not open the edit page now has its own message.
+- The run waits until the table has finished redrawing before choosing the next row, so bikes are no longer missed after a list reload.
+- The results panel now stays fixed in the bottom-right corner of the screen instead of appearing at the bottom of the long list frame.
+- A run can no longer start twice on the same page.
+
 ## [0.28.1] - 2026-12-09
 
 ### Changes
