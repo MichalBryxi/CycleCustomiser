@@ -22,6 +22,7 @@ export type FeatureId =
   | 'rentalListDemoRows'
   | 'absenceCalendarExport'
   | 'fahrzeuglagerStickerPrint'
+  | 'fahrzeuglagerShopSync'
   | 'cupsPrint';
 
 export type CustomerRegistrationFieldId =
@@ -94,6 +95,8 @@ export type ExtensionSettings = {
   absenceCalendarExportMarkActive: boolean;
   absenceCalendarExportMandantPattern: string;
   fahrzeuglagerStickerPrint: boolean;
+  fahrzeuglagerShopSync: boolean;
+  fahrzeuglagerShopSyncConsoleLog: boolean;
   cupsPrint: boolean;
   cupsServerUrl: string;
   cupsPrintEtikettePrinterName: string;

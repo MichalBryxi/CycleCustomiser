@@ -83,6 +83,7 @@ For behavior-only features (no visible UI), mount a hidden wrapper using the `mo
 | `printLabelsByCheckInQuantity` | same | `#etiketten_button` | Auto-fills label-print quantities from check-in amounts |
 | `customerRegistrationFields` | `/customer_registration/customer` | `app-registration form button[type="submit"]` | Per-field: move to Extra, mark mandatory, override multilingual labels; sets default language |
 | `registrationToRental` | same | same | Adds a second submit button that opens a new rental pre-filled with the customer |
+| `fahrzeuglagerShopSync` | `/start.php?men_tool=fahrzeuglager` | `#list_button_primary` (button) + `body` (resume) | For every green-basket row: clicks the pencil, then "In Shop aktualisieren" on the edit page, returns to the list, pages through; progress in `local:` storage, results panel with CSV download |
 | `rechnungenMitarbeiterPreis` | `/start.php?men_tool=rechnungen` | `#positionen` | Adds EP+N% button per invoice line; only shown when Kundentyp matches a regex |
 
 ### Settings model

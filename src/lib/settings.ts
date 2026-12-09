@@ -280,6 +280,8 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   absenceCalendarExportMarkActive: true,
   absenceCalendarExportMandantPattern: '.*',
   fahrzeuglagerStickerPrint: true,
+  fahrzeuglagerShopSync: true,
+  fahrzeuglagerShopSyncConsoleLog: false,
   cupsPrint: false,
   cupsServerUrl: 'http://192.168.1.12:631',
   cupsPrintEtikettePrinterName: 'Zebra_GK420t',
@@ -568,6 +570,13 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     label: 'Etiketten drucken',
     description:
       'Fügt im Fahrzeuglager einen „Etiketten drucken"-Button hinzu. Beim Klick öffnet sich eine druckfertige Seite mit einer Etikette pro sichtbarer Zeile — Marke, Modell, Rahmenhöhe (groß), QR-Code (Rahmennummer) und Rahmennummer. Druckereinstellungen: Seitenformat 100 × 35 mm (Querformat).',
+  },
+  {
+    id: 'fahrzeuglagerShopSync',
+    groupId: 'lager-fahrzeug',
+    label: '„In Shop aktualisieren" für alle Fahrzeuge',
+    description:
+      'Fügt im Fahrzeuglager einen Button „In Shop aktualisieren" hinzu. Nach einer Bestätigung mit der ungefähren Anzahl betroffener Fahrzeuge klickt er für jede Zeile mit grünem Warenkorb den Bleistift, auf der Detailseite „In Shop aktualisieren" und kehrt zur Liste zurück — ab der aktuellen Seite bis zur letzten, unter Beachtung des aktiven Filters. Fehlt der Button auf der Detailseite, wird das Fahrzeug übersprungen. Unten rechts zeigt ein Fenster den Fortschritt mit einem Stopp-Button und danach das Ergebnis je Fahrzeug, als CSV herunterladbar. Vor jedem Klick wird geprüft, dass genau das erwartete Element angeklickt wird; sonst wird nicht geklickt.',
   },
   {
     id: 'absenceCalendarExport',

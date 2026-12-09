@@ -299,6 +299,27 @@ const FEATURE_EXTRA_CONFIG: Partial<
     body.append(createNestedField('Regex-Muster (leer = alles anzeigen)', input));
   },
 
+  fahrzeuglagerShopSync(body, settings) {
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.name = 'fahrzeuglagerShopSyncConsoleLog';
+    input.checked =
+      settings.fahrzeuglagerShopSyncConsoleLog ?? DEFAULT_SETTINGS.fahrzeuglagerShopSyncConsoleLog;
+    input.addEventListener('change', () => {
+      void updateSetting('fahrzeuglagerShopSyncConsoleLog', input.checked).then(reloadErpTabs);
+    });
+    const label = document.createElement('label');
+    label.className = 'options__field';
+    const text = document.createElement('span');
+    text.className = 'options__field-label';
+    text.textContent = 'Zusätzlich in der Entwicklerkonsole (F12) protokollieren';
+    label.append(input, text);
+    const wrapper = document.createElement('div');
+    wrapper.className = 'options__nested-options';
+    wrapper.append(label);
+    body.append(wrapper);
+  },
+
   absenceCalendarExport(body, settings) {
     const input = document.createElement('input');
     input.type = 'checkbox';
