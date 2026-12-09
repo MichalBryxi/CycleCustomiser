@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.28.0] - 2026-12-09
+
+### New features
+- **Fahrzeuglager — "In Shop aktualisieren" for every bike**: new toolbar button "In Shop aktualisieren". After a confirmation showing roughly how many bikes the current filter covers, it works through the list like a user would: for every row with a green basket it clicks the pencil, clicks "In Shop aktualisieren" on the edit page and returns to the list, then continues with "Nächste" until the last page. Rows with any other basket colour are left alone; if the edit page has no "In Shop aktualisieren" button, the bike is skipped.
+- Before every click the extension checks that it is exactly the intended element: the row's own edit form, the single "In Shop aktualisieren" button (never "Aus Shop entfernen") and the table's own "Nächste" link. If the edit form fails the browser's field validation (e.g. an invalid net price), nothing is clicked and the bike is reported as failed with the reason.
+- A panel in the bottom-right corner shows progress with a "Stopp" button, then the result per bike in collapsible sections (failed, updated, skipped). It stays open until closed with its ×, and the full log can be downloaded as CSV (time, result, reason, Art. Nr., Marke, Modell).
+- Optional console logging can be enabled in settings under "Lager > Fahrzeuglager".
+
 ## [0.27.0] - 2026-10-07
 
 ### New features
