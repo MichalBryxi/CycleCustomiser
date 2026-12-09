@@ -19,7 +19,16 @@ const STALE_AFTER_MS = 10 * 60_000;
 /** Short pause before each click, so the user can follow along. */
 const CLICK_DELAY_MS = 400;
 const TABLE_DRAW_TIMEOUT_MS = 60_000;
+/**
+ * After a (re)load the list may be drawn more than once (saved state, column filters).
+ * The table counts as settled once it has not changed for this long and DataTables'
+ * "Bitte warten..." indicator is hidden.
+ */
+const TABLE_SETTLE_MS = 1500;
+/** How long to wait for a toastr save confirmation that arrives after the page load (XHR). */
+const TOASTR_TIMEOUT_MS = 15_000;
 type RowResult = 'ok' | 'skipped' | 'failed';
+type ToastrMessage = { type: 'success' | 'error' | 'warning' | 'info'; text: string };
 type Bike = {
   /** edit_id, used internally only (never touch a bike twice); empty for unreadable rows. */
   id: string;
@@ -103,6 +112,10 @@ export class FahrzeuglagerShopSyncController {
 
   /** Runs on every page load of the Fahrzeuglager frame; continues an active run. */
   async resume() {
+    // Once per page load: a second, concurrent copy would work on a stale state.
+    if (runActiveOnThisPage) return;
+    runActiveOnThisPage = true;
+
     consoleLogEnabled = (await getSettings()).fahrzeuglagerShopSyncConsoleLog;
     const state = await loadState();
     if (!state) return;
@@ -126,14 +139,19 @@ export class FahrzeuglagerShopSyncController {
       } else if (state.step === 'afterUpdate' && !onListPage) {
         await this.handleAfterUpdate(state);
       } else if (onListPage) {
-        if (state.step !== 'list' && state.current) {
-          // Expected the edit page but landed on the list: the pencil did not open it.
-          this.record(state, 'failed', state.current, 'Detailseite wurde nicht geöffnet');
-          state.doneIds.push(state.current.id);
-          state.current = null;
-          state.step = 'list';
-          await saveState(state);
+        if (state.step === 'afterUpdate' && state.current) {
+          // The ERP answered "In Shop aktualisieren" with the list: its messages are here.
+          await this.recordSaveResult(state);
+        } else if (state.step === 'edit' && state.current) {
+          this.record(
+            state,
+            'failed',
+            state.current,
+            'Bleistift geklickt, aber die Liste statt der Detailseite wurde geladen',
+          );
+          this.markCurrentDone(state);
         }
+        await saveState(state);
         await this.handleListPage(state);
       } else {
         // Neither the expected page nor the list: stop rather than click anything.
@@ -183,6 +201,7 @@ export class FahrzeuglagerShopSyncController {
     await saveState(state);
     log('info', 'Start.');
     this.setLabel(' läuft …');
+    runActiveOnThisPage = false; // the load-time resume() found no run and returned
     await this.resume();
   }
 
@@ -204,6 +223,7 @@ export class FahrzeuglagerShopSyncController {
   private async handleListPage(state: SyncState) {
     const table = this.getListTable()!;
     await this.waitForTableRows(table);
+    await this.waitForTableSettled(table);
 
     while (true) {
       if (await storage.getItem<boolean>(STOP_KEY)) {
@@ -211,6 +231,11 @@ export class FahrzeuglagerShopSyncController {
         return;
       }
 
+      log(
+        'info',
+        `Liste: Seite ${this.getActivePageNumber()}, ${table.tBodies[0]?.rows.length ?? 0} Zeilen, ` +
+          `„${normalizeText(document.getElementById('lagerliste_table_info')?.textContent)}"`,
+      );
       const target = this.findNextTarget(table, state);
       await saveState(state); // persists rows skipped/failed while searching
       this.renderPanel(state);
@@ -236,6 +261,7 @@ export class FahrzeuglagerShopSyncController {
       await delay(CLICK_DELAY_MS);
       next.click();
       await this.waitForTableRedraw(table, firstRow);
+      await this.waitForTableSettled(table);
       const newPage = this.getActivePageNumber();
       if (newPage !== page + 1) {
         throw new Error(`nach „Nächste" wird Seite ${newPage} statt ${page + 1} angezeigt`);
@@ -362,21 +388,97 @@ export class FahrzeuglagerShopSyncController {
     shopButtons[0].click(); // page navigates; resume() continues in handleAfterUpdate
   }
 
+  /**
+   * The ERP reports the save result as toastr messages: either an inline script on the page
+   * after the POST (`toastr.error(...)` in $(document).ready) or later from an XHR.
+   * Only an explicit success message counts as updated.
+   */
   private async handleAfterUpdate(state: SyncState) {
-    const current = state.current!;
-    const error = normalizeText(document.querySelector('.alert-danger')?.textContent);
-    if (error) {
-      this.record(state, 'failed', current, error);
-    } else {
-      this.record(state, 'ok', current);
-    }
+    await this.recordSaveResult(state);
     await this.backToList(state);
   }
 
-  private async backToList(state: SyncState) {
-    state.doneIds.push(state.current!.id);
+  /** Records the outcome of the current bike's save from the ERP's messages on this page. */
+  private async recordSaveResult(state: SyncState) {
+    const current = state.current!;
+    const found = [...this.readToastrScripts(), ...this.readToastrElements()];
+    // The same message usually shows up twice: in the inline script and as the rendered toast.
+    const unique = (messages: ToastrMessage[]) =>
+      messages.filter(
+        (m, i) => messages.findIndex((o) => o.type === m.type && o.text === m.text) === i,
+      );
+    const result = unique(found.length > 0 ? found : await this.waitForToastr());
+
+    const alert = normalizeText(document.querySelector('.alert-danger')?.textContent);
+    // Every message of this save goes into the log, in order; the types decide the status.
+    const allMessages = [...result.map((m) => m.text), alert].filter(Boolean).join('; ');
+
+    if (result.some((m) => m.type === 'error' || m.type === 'warning') || alert) {
+      this.record(state, 'failed', current, allMessages);
+    } else if (result.some((m) => m.type === 'success')) {
+      this.record(state, 'ok', current, allMessages);
+    } else {
+      const details = allMessages ? ` (${allMessages})` : '';
+      this.record(state, 'failed', current, `keine Bestätigung erhalten${details}`);
+    }
+    this.markCurrentDone(state);
+  }
+
+  private markCurrentDone(state: SyncState) {
+    if (state.current) state.doneIds.push(state.current.id);
     state.current = null;
     state.step = 'list';
+  }
+
+  /** toastr calls in the page's inline scripts, e.g. toastr.error(`<strong>Fehler: </strong> …`). */
+  private readToastrScripts(): ToastrMessage[] {
+    const pattern = /toastr\.(success|error|warning|info)\(\s*(`|'|")([\s\S]*?)\2\s*[,)]/g;
+    return Array.from(document.querySelectorAll('script:not([src])')).flatMap((script) =>
+      Array.from((script.textContent ?? '').matchAll(pattern), (match) => ({
+        type: match[1] as ToastrMessage['type'],
+        text: stripHtml(match[3]),
+      })),
+    );
+  }
+
+  /** Toasts already shown by toastr (#toast-container .toast-success / -error / …). */
+  private readToastrElements(): ToastrMessage[] {
+    return Array.from(document.querySelectorAll<HTMLElement>('#toast-container .toast')).flatMap(
+      (toast) => {
+        const type = (['success', 'error', 'warning', 'info'] as const).find((t) =>
+          toast.classList.contains(`toast-${t}`),
+        );
+        if (!type) return [];
+        const text = normalizeText(toast.querySelector('.toast-message')?.textContent ?? toast.textContent);
+        return [{ type, text }];
+      },
+    );
+  }
+
+  /** Waits for a toast triggered later (XHR); resolves with [] after TOASTR_TIMEOUT_MS. */
+  private waitForToastr() {
+    return new Promise<ToastrMessage[]>((resolve) => {
+      const check = () => {
+        const messages = this.readToastrElements();
+        if (messages.length === 0) return;
+        observer.disconnect();
+        clearTimeout(timer);
+        resolve(messages);
+      };
+      // toastr appends #toast-container to <body> and the toasts into it.
+      const observer = new MutationObserver(check);
+      observer.observe(document.body, { childList: true, subtree: true });
+      const timer = setTimeout(() => {
+        observer.disconnect();
+        resolve([]);
+      }, TOASTR_TIMEOUT_MS);
+      check();
+    });
+  }
+
+
+  private async backToList(state: SyncState) {
+    this.markCurrentDone(state);
     await saveState(state);
     await delay(CLICK_DELAY_MS);
     // Reload the list (GET). DataTables' saved state restores filter and page.
@@ -426,7 +528,8 @@ export class FahrzeuglagerShopSyncController {
    * While a run is active it is rebuilt from the stored state on every page load.
    */
   private renderPanel(state: SyncState, finishedOutcome?: string) {
-    let panel = document.querySelector<HTMLElement>(`[${PANEL_ATTR}]`);
+    const doc = getPanelDocument();
+    let panel = doc.querySelector<HTMLElement>(`[${PANEL_ATTR}]`);
     // Keep the user's expanded/collapsed choice across re-renders on the same page.
     const openSections = new Map<string, boolean>();
     panel?.querySelectorAll<HTMLDetailsElement>('details[data-kind]').forEach((details) => {
@@ -434,26 +537,28 @@ export class FahrzeuglagerShopSyncController {
     });
 
     if (!panel) {
-      panel = document.createElement('div');
+      panel = doc.createElement('div');
       panel.setAttribute(PANEL_ATTR, 'true');
       panel.style.cssText =
         'position: fixed; right: 16px; bottom: 16px; z-index: 100000; width: 440px; ' +
         'max-width: calc(100vw - 32px); max-height: 60vh; overflow: auto; padding: 10px 12px; ' +
         'background: #fff; border: 1px solid #ccc; border-radius: 4px; ' +
-        'box-shadow: 0 2px 10px rgba(0,0,0,.25); font-size: 13px; line-height: 1.4;';
-      document.body.append(panel);
+        'box-shadow: 0 2px 10px rgba(0,0,0,.25); font: 13px/1.4 "Helvetica Neue", Helvetica, Arial, sans-serif; ' +
+        'color: #333; text-align: left;';
+      doc.body.append(panel);
     }
     panel.replaceChildren();
 
     // Header: title, close icon
-    const header = document.createElement('div');
+    const header = doc.createElement('div');
     header.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 6px;';
-    const title = document.createElement('strong');
+    const title = doc.createElement('strong');
     title.style.flex = '1';
     title.textContent = SHOP_BUTTON_VALUE;
-    const close = document.createElement('button');
+    const close = doc.createElement('button');
     close.type = 'button';
-    close.className = 'close';
+    close.style.cssText =
+      'border: 0; background: none; font-size: 20px; line-height: 1; cursor: pointer; color: #666; padding: 0 2px;';
     close.title = 'Schliessen';
     close.setAttribute('aria-label', 'Schliessen');
     close.textContent = '×';
@@ -461,9 +566,9 @@ export class FahrzeuglagerShopSyncController {
     header.append(title, close);
 
     // Status line, plus stop button while running
-    const status = document.createElement('div');
+    const status = doc.createElement('div');
     status.style.cssText = 'display: flex; align-items: center; gap: 8px; margin-bottom: 6px;';
-    const statusText = document.createElement('span');
+    const statusText = doc.createElement('span');
     statusText.style.flex = '1';
     const { ok, skipped, failed } = state.counts;
     const totals = `${ok} aktualisiert, ${failed} fehlgeschlagen, ${skipped} übersprungen`;
@@ -472,9 +577,9 @@ export class FahrzeuglagerShopSyncController {
       : `Läuft${state.current ? `: ${bikeLabel(state.current)}` : ' …'}`;
     status.append(statusText);
     if (!finishedOutcome) {
-      const stop = document.createElement('button');
+      const stop = doc.createElement('button');
       stop.type = 'button';
-      stop.className = 'btn btn-xs btn-danger';
+      stop.style.cssText = buttonStyle('#d9534f', '#d43f3a', '#fff');
       stop.textContent = 'Stopp';
       stop.addEventListener('click', () => {
         void storage.setItem(STOP_KEY, true);
@@ -492,17 +597,17 @@ export class FahrzeuglagerShopSyncController {
       ] as const
     ).map(({ kind, label, color, openByDefault }) => {
       const entries = state.log.filter((entry) => entry.kind === kind);
-      const details = document.createElement('details');
+      const details = doc.createElement('details');
       details.dataset.kind = kind;
       details.open = openSections.get(kind) ?? (openByDefault && entries.length > 0);
       details.style.marginTop = '4px';
-      const summary = document.createElement('summary');
+      const summary = doc.createElement('summary');
       summary.style.cssText = `cursor: pointer; font-weight: bold; color: ${color};`;
       summary.textContent = `${label} (${entries.length})`;
-      const list = document.createElement('ul');
+      const list = doc.createElement('ul');
       list.style.cssText = 'margin: 4px 0 4px 0; padding-left: 18px;';
       for (const entry of entries) {
-        const item = document.createElement('li');
+        const item = doc.createElement('li');
         const label = bikeLabel(entry.bike);
         item.textContent = entry.reason ? `${label} — ${entry.reason}` : label;
         list.append(item);
@@ -511,14 +616,11 @@ export class FahrzeuglagerShopSyncController {
       return details;
     });
 
-    const download = document.createElement('button');
+    const download = doc.createElement('button');
     download.type = 'button';
-    download.className = 'btn btn-xs btn-default';
-    download.style.marginTop = '8px';
+    download.style.cssText = `${buttonStyle('#fff', '#ccc', '#333')} margin-top: 8px;`;
     download.disabled = state.log.length === 0;
-    const downloadIcon = document.createElement('i');
-    downloadIcon.className = 'fa fa-download';
-    download.append(downloadIcon, ' Protokoll als CSV herunterladen');
+    download.textContent = '⬇ Protokoll als CSV herunterladen';
     download.addEventListener('click', () => downloadCsv(state.log));
 
     panel.append(header, status, ...sections, download);
@@ -555,6 +657,39 @@ export class FahrzeuglagerShopSyncController {
     const isDrawn = () =>
       table.querySelector('tbody input[name="edit_id"], tbody td.dataTables_empty') !== null;
     return this.waitForTable(table, isDrawn, 'Tabelle wurde nicht geladen');
+  }
+
+  /** Resolves once the table has not changed for TABLE_SETTLE_MS and is not loading. */
+  private waitForTableSettled(table: HTMLTableElement) {
+    const wrapper = table.closest('.dataTables_wrapper') ?? table;
+    const isLoading = () => {
+      const processing = document.getElementById('lagerliste_table_processing');
+      return processing !== null && getComputedStyle(processing).display !== 'none';
+    };
+    return new Promise<void>((resolve, reject) => {
+      let quietTimer: ReturnType<typeof setTimeout>;
+      const done = () => {
+        if (isLoading()) {
+          restartQuietTimer(); // still loading: keep waiting for the next quiet period
+          return;
+        }
+        observer.disconnect();
+        clearTimeout(timeout);
+        resolve();
+      };
+      const restartQuietTimer = () => {
+        clearTimeout(quietTimer);
+        quietTimer = setTimeout(done, TABLE_SETTLE_MS);
+      };
+      const observer = new MutationObserver(restartQuietTimer);
+      const timeout = setTimeout(() => {
+        observer.disconnect();
+        clearTimeout(quietTimer);
+        reject(new Error('Tabelle kommt nicht zur Ruhe'));
+      }, TABLE_DRAW_TIMEOUT_MS);
+      observer.observe(wrapper, { childList: true, subtree: true, attributes: true, characterData: true });
+      restartQuietTimer();
+    });
   }
 
   /** Resolves once DataTables has replaced the previous page's rows. */
@@ -671,3 +806,35 @@ let consoleLogEnabled = false;
 function log(level: 'info' | 'warn' | 'error', ...args: unknown[]) {
   if (consoleLogEnabled) console[level](LOG_PREFIX, ...args);
 }
+
+/**
+ * The Fahrzeuglager frame is stretched to its full content height by the ERP, so
+ * `position: fixed` inside it sticks to the bottom of the long page, not the screen.
+ * Render the panel in the surrounding ERP page instead (same origin), which also keeps it
+ * in place while the frame navigates. Falls back to the frame's own document.
+ */
+function getPanelDocument(): Document {
+  try {
+    if (window.top && window.top !== window && window.top.location.origin === location.origin) {
+      return window.top.document;
+    }
+  } catch {
+    // cross-origin top window: not accessible
+  }
+  return document;
+}
+
+function buttonStyle(background: string, border: string, color: string) {
+  return (
+    `background: ${background}; border: 1px solid ${border}; color: ${color}; ` +
+    'border-radius: 3px; padding: 1px 6px; font-size: 12px; line-height: 1.5; cursor: pointer;'
+  );
+}
+
+/** Text of an HTML snippet; DOMParser documents are inert (no scripts, no image loads). */
+function stripHtml(html: string) {
+  return normalizeText(new DOMParser().parseFromString(html, 'text/html').body.textContent);
+}
+
+/** Set once resume() has taken over this page, so it never runs twice concurrently. */
+let runActiveOnThisPage = false;
