@@ -157,11 +157,11 @@ export class FahrzeuglagerShopSyncController {
       return;
     }
 
-    const estimate = this.estimateUpdateCount();
+    const maximum = this.maximumUpdateCount();
     const estimateText =
-      estimate === null
+      maximum === null
         ? 'Anzahl unbekannt.'
-        : `Mit dem aktuellen Filter werden ca. ${estimate} Fahrzeuge aktualisiert.`;
+        : `Mit dem aktuellen Filter werden maximal ${maximum} Fahrzeuge aktualisiert.`;
     const confirmed = window.confirm(
       `${estimateText}\n\n` +
         `Für jedes Fahrzeug mit grünem Warenkorb wird der Bleistift geöffnet und „${SHOP_BUTTON_VALUE}" geklickt, ` +
@@ -186,24 +186,17 @@ export class FahrzeuglagerShopSyncController {
     await this.resume();
   }
 
-  /**
-   * Rough count: rows from the current page to the end (from "A bis B von N Einträgen")
-   * times the share of green baskets on the current page.
-   */
-  private estimateUpdateCount(): number | null {
+  /** Upper bound: remaining pages (current one included) × rows per page. */
+  private maximumUpdateCount(): number | null {
     const info = normalizeText(document.getElementById('lagerliste_table_info')?.textContent);
-    const match = info.match(/([\d'’.]+)\s+bis\s+[\d'’.]+\s+von\s+([\d'’.]+)/);
+    const match = info.match(/([\d'’.]+)\s+bis\s+([\d'’.]+)\s+von\s+([\d'’.]+)/);
     if (!match) return null;
-    const toNumber = (value: string) => Number(value.replace(/['’.]/g, ''));
-    const remaining = toNumber(match[2]) - toNumber(match[1]) + 1;
-
-    const baskets = Array.from(
-      document.querySelectorAll('#lagerliste_table tbody i.show_in_shop_icon'),
-    );
-    if (baskets.length === 0) return 0;
-    const greenShare =
-      baskets.filter((basket) => basket.classList.contains('text-success')).length / baskets.length;
-    return Math.round(remaining * greenShare);
+    const [first, last, total] = match.slice(1).map((value) => Number(value.replace(/['’.]/g, '')));
+    const pageLength =
+      Number(document.querySelector<HTMLSelectElement>('select[name="lagerliste_table_length"]')?.value) ||
+      last - first + 1;
+    const remainingPages = Math.ceil((total - first + 1) / pageLength);
+    return remainingPages * pageLength;
   }
 
   // ── List page ────────────────────────────────────────────────────────────
