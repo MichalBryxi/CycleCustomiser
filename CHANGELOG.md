@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.28.1] - 2026-12-09
+
+### Changes
+- **Fahrzeuglager — "In Shop aktualisieren"**: the confirmation now states the maximum number of bikes that can be updated (remaining pages × rows per page) instead of an estimate based on the basket colours of the current page.
+
 ## [0.28.0] - 2026-12-09
 
 ### New features
