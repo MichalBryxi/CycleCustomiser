@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.29.0] - 2026-12-13
+
+### New features
+- **Lager — Inventur: Artikelreservation while scanning**: new button "Artikelreservation laden" on the Inventarerfassung page loads an .xlsx file. The extension looks for the column group "RESERVATION => ÜBERNAHME" and the "Barcode" column and keeps the data in the extension's local storage, so it survives page reloads and browser restarts.
+- When a barcode is entered or scanned into the Barcode field, one box per location appears in the Anzahl/Einbuchen panel (e.g. "Thun = 27"): faint grey for 0, blinking bright green for a reservation. A barcode listed on several rows gets one line of boxes per row; an unknown barcode shows a grey "nicht gefunden" box.
+- On every scan the new boxes slide in from the left and push the previous ones out to the right, so a new scan is visible even when the values are the same.
+- Once a file is loaded, the button becomes "Artikelreservation entfernen" with the file name, number of barcodes and load time. Removing the file clears the boxes and turns the scan lookup off.
+- Can be turned off in settings under "Lager > Inventur".
+
 ## [0.28.2] - 2026-12-09
 
 ### Fixes
