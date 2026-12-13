@@ -83,6 +83,10 @@ export const FEATURE_SETTING_GROUPS = [
     breadcrumb: 'Lager > Fahrzeuglager',
   },
   {
+    id: 'lager-inventur',
+    breadcrumb: 'Lager > Inventur',
+  },
+  {
     id: 'cups-printing',
     breadcrumb: 'Drucken > CUPS-Netzwerkdrucker',
   },
@@ -282,6 +286,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   fahrzeuglagerStickerPrint: true,
   fahrzeuglagerShopSync: true,
   fahrzeuglagerShopSyncConsoleLog: false,
+  inventurReservation: true,
   cupsPrint: false,
   cupsServerUrl: 'http://192.168.1.12:631',
   cupsPrintEtikettePrinterName: 'Zebra_GK420t',
@@ -577,6 +582,13 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     label: '„In Shop aktualisieren" für alle Fahrzeuge',
     description:
       'Fügt im Fahrzeuglager einen Button „In Shop aktualisieren" hinzu. Nach einer Bestätigung mit der ungefähren Anzahl betroffener Fahrzeuge klickt er für jede Zeile mit grünem Warenkorb den Bleistift, auf der Detailseite „In Shop aktualisieren" und kehrt zur Liste zurück — ab der aktuellen Seite bis zur letzten, unter Beachtung des aktiven Filters. Fehlt der Button auf der Detailseite, wird das Fahrzeug übersprungen. Unten rechts zeigt ein Fenster den Fortschritt mit einem Stopp-Button und danach das Ergebnis je Fahrzeug, als CSV herunterladbar. Vor jedem Klick wird geprüft, dass genau das erwartete Element angeklickt wird; sonst wird nicht geklickt.',
+  },
+  {
+    id: 'inventurReservation',
+    groupId: 'lager-inventur',
+    label: 'Artikelreservation beim Scannen anzeigen',
+    description:
+      'Fügt in der Inventarerfassung einen Button „Artikelreservation laden" hinzu, mit dem eine .xlsx-Datei geladen wird. Sie wird in der Erweiterung gespeichert und bleibt nach dem Neuladen der Seite erhalten, bis eine neue Datei geladen oder sie mit „Artikelreservation entfernen" gelöscht wird. Ohne geladene Datei werden keine Kästchen angezeigt. Gesucht wird die Spaltengruppe „RESERVATION => ÜBERNAHME" und die Spalte „Barcode". Wird ein Barcode ins Barcode-Feld eingegeben oder gescannt, erscheint pro Standort ein Kästchen, z. B. „Thun = 27": grau bei 0, grün blinkend bei einer Reservation. Beim nächsten Barcode schieben sich die neuen Kästchen von links herein und die alten nach rechts hinaus, auch wenn die Werte gleich sind.',
   },
   {
     id: 'absenceCalendarExport',
