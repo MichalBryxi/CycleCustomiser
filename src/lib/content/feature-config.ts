@@ -4,6 +4,7 @@ import { FahrzeuglagerStickerPrintController } from './fahrzeuglager-sticker-pri
 import { InventurReservationController } from './inventur-reservation-controller';
 import { CustomerRegistrationFieldsController } from './customer-registration-fields-controller';
 import type { ContentFeatureDefinition } from './feature-runtime';
+import { RechnungenDownloadAllController } from './rechnungen-download-all-controller';
 import { RechnungenMitarbeiterController } from './rechnungen-mitarbeiter-controller';
 import { RentalErfasstDurchFilterController } from './rental-erfasst-durch-filter-controller';
 import { RentalListDemoRowsController } from './rental-list-demo-rows-controller';
@@ -26,6 +27,7 @@ const storageOrderLabelPrintController = new StorageOrderLabelPrintController();
 const customerRegistrationFieldsController = new CustomerRegistrationFieldsController();
 const unterschriftHighlightController = new UnterschriftHighlightController();
 const rechnungenMitarbeiterController = new RechnungenMitarbeiterController();
+const rechnungenDownloadAllController = new RechnungenDownloadAllController();
 const rentalErfasstDurchFilterController = new RentalErfasstDurchFilterController();
 const rentalListSignatureHighlightController = new RentalListSignatureHighlightController();
 const rentalListHighlightController = new RentalListHighlightController();
@@ -284,6 +286,17 @@ export const CONTENT_FEATURES: ContentFeatureDefinition[] = [
     anchor: '#list_button_primary',
     append: 'before',
     mount: (wrapper) => absenceCalendarExportController.mount(wrapper),
+  },
+  {
+    // Anchored on the list table (not #list_button_primary) so it only appears on the
+    // invoice list; the controller moves the button into the #hbreadcrumb toolbar.
+    id: 'rechnungenDownloadAll',
+    label: 'Alle Rechnungen herunterladen',
+    url: { pathEquals: '/start.php', searchIncludes: 'men_tool=rechnungen' },
+    anchor: '#overview_rechnungen',
+    append: 'before',
+    tag: 'div',
+    mount: (wrapper) => rechnungenDownloadAllController.mount(wrapper),
   },
   {
     id: 'rechnungenMitarbeiterPreis',

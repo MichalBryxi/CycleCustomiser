@@ -37,6 +37,9 @@ Hides entries in the "Buchung erfasst durch" employee dropdown that do not match
 **Rechnungen — Mitarbeiterpreis**
 Adds an "EP+N%" button next to the unit price field on each invoice line. One click calculates the employee price (purchase price plus a configurable markup percentage) and fills it in. The button disables itself when the field already holds the correct value. The markup percentage is configurable in extension settings.
 
+**Rechnungen — download all invoices as one ZIP**
+Adds an "Alle Rechnungen herunterladen" button as the first button of the Rechnungen toolbar. It downloads the PDF of every document in the list, from page 1 to the last page and respecting the active filter, and saves them together as one ZIP file named "YYYY.MM.DD HH:mm - Rechnungen - <location>.zip", with each PDF named after its Beleg-Nr. A panel pinned to the bottom right shows progress and failures and has a stop button; PDFs collected before a stop are still saved. The ZIP is built entirely in the browser.
+
 **Fahrzeuglager — print bike stickers**
 Adds a "Etiketten drucken" button to the Fahrzeuglager toolbar. Clicking it opens a print-ready page with one sticker per visible bike, sized for 150 × 52 mm label stock. Each sticker shows the brand, model, frame size in large type, a scannable QR code with the frame number, and the frame number in bold. Content is rotated 90° so the label reads naturally on a vertical frame tube. QR codes are generated entirely in the browser — no network requests.
 

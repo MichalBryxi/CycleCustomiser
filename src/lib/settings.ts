@@ -270,6 +270,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   rechnungenMitarbeiterPreis: true,
   rechnungenMitarbeiterPreisProzent: 12,
   rechnungenMitarbeiterPreisKundentypPattern: '.*Mitarbeiter.*',
+  rechnungenDownloadAll: true,
   rentalErfasstDurchFilter: true,
   rentalErfasstDurchFilterPattern: '',
   rentalListOpenAmount: true,
@@ -466,6 +467,13 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     label: 'Mitarbeiterpreis-Button',
     description:
       'Fügt pro Rechnungsposition einen Button hinzu, der den Einzelpreis auf den Einkaufspreis plus konfigurierten Aufschlag setzt.',
+  },
+  {
+    id: 'rechnungenDownloadAll',
+    groupId: 'office-rechnungen',
+    label: '„Alle Rechnungen herunterladen"',
+    description:
+      'Fügt in der Rechnungsliste als ersten Button „Alle Rechnungen herunterladen" hinzu. Nach einer Bestätigung wird für jede Zeile der Tabelle das PDF (wie über „Dokument herunterladen") heruntergeladen, von Seite 1 bis zur letzten Seite und unter Beachtung des aktiven Filters. Alle PDFs werden in einer ZIP-Datei „JJJJ.MM.TT HH:mm - Rechnungen - <Mandant>.zip" gespeichert; die PDFs darin heissen nach der Beleg-Nr. (z. B. R-3491-17898.pdf). Während des Downloads zeigt ein Fenster unten rechts den Fortschritt (Beleg, Seite, Fortschrittsbalken, Fehler) mit einem Stopp-Button; die bis dahin geladenen PDFs werden auch nach einem Stopp gespeichert. Danach zeigt das Fenster, wie viele PDFs gespeichert wurden und welche fehlgeschlagen sind.',
   },
   {
     id: 'rentalErfasstDurchFilter',

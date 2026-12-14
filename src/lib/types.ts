@@ -11,6 +11,7 @@ export type FeatureId =
   | 'rentalSignatureNamePrefill'
   | 'rentalSignatureSaveButton'
   | 'rechnungenMitarbeiterPreis'
+  | 'rechnungenDownloadAll'
   | 'rentalErfasstDurchFilter'
   | 'rentalListOpenAmount'
   | 'rentalListOnTime'
@@ -82,6 +83,7 @@ export type ExtensionSettings = {
   rechnungenMitarbeiterPreis: boolean;
   rechnungenMitarbeiterPreisProzent: number;
   rechnungenMitarbeiterPreisKundentypPattern: string;
+  rechnungenDownloadAll: boolean;
   rentalErfasstDurchFilter: boolean;
   rentalErfasstDurchFilterPattern: string;
   rentalListOpenAmount: boolean;
