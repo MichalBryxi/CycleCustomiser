@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.30.0] - 2026-12-14
+
+### New features
+- **Office — Rechnungen: download all invoices**: new button "Alle Rechnungen herunterladen", the first button in the Rechnungen toolbar. After a confirmation showing the number of documents, it downloads the PDF of every row (the same file as "Dokument herunterladen"), from page 1 to the last page, respecting the active filter. The documents are fetched in the background, so the list stays on screen.
+- All PDFs are saved together as one ZIP file named "YYYY.MM.DD HH:mm - Rechnungen - <Mandant>.zip", where the Mandant is the current location from the top bar (e.g. "1234 _ Muster Filiale _ Muster AG", with characters not allowed in file names replaced by "_"). Each PDF inside is named after its Beleg-Nr.
+- While running, a panel pinned to the bottom right of the screen shows the current document and page, a progress bar, saved and failed counts and a "Stopp" button. PDFs collected before a stop or an error are still saved. Afterwards the panel shows the result and the failed documents until it is closed.
+- Can be turned off in settings under "Office > Rechnungen".
+
 ## [0.29.0] - 2026-12-13
 
 ### New features
