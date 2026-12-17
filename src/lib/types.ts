@@ -25,6 +25,7 @@ export type FeatureId =
   | 'fahrzeuglagerStickerPrint'
   | 'fahrzeuglagerShopSync'
   | 'inventurReservation'
+  | 'inventurEinzelmodus'
   | 'cupsPrint';
 
 export type CustomerRegistrationFieldId =
@@ -101,6 +102,7 @@ export type ExtensionSettings = {
   fahrzeuglagerShopSync: boolean;
   fahrzeuglagerShopSyncConsoleLog: boolean;
   inventurReservation: boolean;
+  inventurEinzelmodus: boolean;
   cupsPrint: boolean;
   cupsServerUrl: string;
   cupsPrintEtikettePrinterName: string;

@@ -1,6 +1,7 @@
 import { AbsenceCalendarExportController } from './absence-calendar-export-controller';
 import { FahrzeuglagerShopSyncController } from './fahrzeuglager-shop-sync-controller';
 import { FahrzeuglagerStickerPrintController } from './fahrzeuglager-sticker-print-controller';
+import { InventurEinzelmodusController } from './inventur-einzelmodus-controller';
 import { InventurReservationController } from './inventur-reservation-controller';
 import { CustomerRegistrationFieldsController } from './customer-registration-fields-controller';
 import type { ContentFeatureDefinition } from './feature-runtime';
@@ -38,6 +39,7 @@ const absenceCalendarExportController = new AbsenceCalendarExportController();
 const fahrzeuglagerStickerPrintController = new FahrzeuglagerStickerPrintController();
 const fahrzeuglagerShopSyncController = new FahrzeuglagerShopSyncController();
 const inventurReservationController = new InventurReservationController();
+const inventurEinzelmodusController = new InventurEinzelmodusController();
 
 const rentalTimelineButtonAnchor = '//button[contains(normalize-space(.), "Zeitachse")]';
 // The rental list table; anchored via a header column that cannot be hidden.
@@ -278,6 +280,15 @@ export const CONTENT_FEATURES: ContentFeatureDefinition[] = [
     append: 'after',
     tag: 'div',
     mount: (wrapper) => inventurReservationController.mount(wrapper),
+  },
+  {
+    id: 'inventurEinzelmodus',
+    label: 'Einzelmodus in der Inventarerfassung',
+    url: { pathEquals: '/start.php', searchIncludes: 'men_tool=inventur' },
+    anchor: '//h2[normalize-space(.) = "Inventarerfassung"]',
+    append: 'after',
+    tag: 'div',
+    mount: (wrapper) => inventurEinzelmodusController.mount(wrapper),
   },
   {
     id: 'absenceCalendarExport',

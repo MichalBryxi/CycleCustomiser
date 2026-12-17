@@ -176,7 +176,9 @@ export class InventurReservationController {
   }
 
   private renderLoader(wrapper: HTMLElement) {
-    wrapper.style.display = 'block';
+    // Inline, so it shares one line with the Einzelmodus switches (a sibling wrapper).
+    wrapper.style.display = 'inline-block';
+    wrapper.style.verticalAlign = 'middle';
     wrapper.style.margin = '6px 0';
 
     const fileInput = document.createElement('input');
