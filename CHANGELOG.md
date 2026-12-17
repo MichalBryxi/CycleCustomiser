@@ -1,8 +1,14 @@
 # Changelog
 
-## [0.31.1] - 2026-12-17
+## [0.32.0] - 2026-12-17
+
+### New features
+- **Theme**: new "Thema" section at the top of the settings page. Everyone picks a personal theme from a select box; themes are named by an emoji only: 🎵 🚲 🐄 👾 🤡 🐸 🚀 🤖 🎺 💧. A theme is a general personal customisation; for now it sets the success and error sounds of every feature that plays sounds, so people working next to each other can tell their own beeps apart (e.g. 🚲 bike bell and squeaky brake, 🐄 cowbell and "moo", 🤡 clown horn and sad trombone).
+- Green "▶ Erfolg" and red "▶ Fehler" buttons next to the select box play the selected theme's sounds.
+- Every user gets a random theme when the extension is installed, or on the update to this version. Once a theme is stored, randomly or picked by hand, it is kept.
 
 ### Changes
+- **Lager — Inventur: Einzelmodus**: the success and error sounds now come from the selected theme. The previous sounds are the 🎵 theme.
 - **Lager — Inventur: Einzelmodus**: no status text is shown next to the switches any more, neither after a successful booking nor on an error. The sounds are the only feedback; errors are still logged to the browser console.
 
 ## [0.31.0] - 2026-12-17
