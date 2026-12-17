@@ -31,8 +31,6 @@ const CSS = `
 .cycle-ez-switch input:checked + .cycle-ez-slider { background: #62cb31; }
 .cycle-ez-switch input:checked + .cycle-ez-slider::before { transform: translateX(18px); }
 .cycle-ez-label { font-weight: 600; cursor: pointer; margin: 0; }
-.cycle-ez-status { font-size: 12px; color: #888; }
-.cycle-ez-status.cycle-ez-error { color: #c0392b; font-weight: 600; }
 `;
 
 /** Debug logging (set to true to trace a scan); filter the console (of the inventur iframe) for "[Einzelmodus]". */
@@ -116,7 +114,6 @@ export class InventurEinzelmodusController {
   private toggle: HTMLInputElement | null = null;
   private successSound = false;
   private successSoundToggle: HTMLInputElement | null = null;
-  private statusLabel: HTMLElement | null = null;
   private listening = false;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
   private run: AbortController | null = null;
@@ -146,10 +143,6 @@ export class InventurEinzelmodusController {
       this.successSound = enabled;
       log('successSound =', enabled);
     });
-
-    this.statusLabel = document.createElement('span');
-    this.statusLabel.className = 'cycle-ez-status';
-    wrapper.append(this.statusLabel);
   }
 
   private createSwitch(wrapper: HTMLElement, id: string, label: string, onChange: (checked: boolean) => void) {
@@ -185,14 +178,6 @@ export class InventurEinzelmodusController {
     this.active = active;
     if (this.toggle) this.toggle.checked = active;
     if (!active) this.cancel();
-    this.setStatus('');
-  }
-
-  /** Only errors are shown; a successful booking leaves the line empty. */
-  private setStatus(message: string, isError = false) {
-    if (!this.statusLabel) return;
-    this.statusLabel.textContent = message;
-    this.statusLabel.classList.toggle('cycle-ez-error', isError);
   }
 
   private cancel() {
@@ -271,7 +256,6 @@ export class InventurEinzelmodusController {
       // A programmatic click() moves no focus, so the ERP would never see the barcode field
       // being left. Focusing the button blurs the field like a real click does: the browser
       // fires `change` + `blur` there and the ERP looks the article up.
-      this.setStatus('');
       log('art_id before lookup =', JSON.stringify(getArticleId()));
       await runAndWaitForNetwork(
         () => {
@@ -287,8 +271,9 @@ export class InventurEinzelmodusController {
       const articleId = getArticleId();
       log('after lookup: art_id =', JSON.stringify(articleId));
       if (!articleId) {
+        // No text on the page: the sound is the only feedback; the console keeps a trace.
+        console.warn(`[Einzelmodus] ${barcode}: Artikel nicht gefunden — nicht eingebucht`);
         this.playErrorSound();
-        this.setStatus(`${barcode}: Artikel nicht gefunden — nicht eingebucht`, true);
         return;
       }
 
@@ -313,9 +298,8 @@ export class InventurEinzelmodusController {
         log('scan aborted (new input or switched off)');
         return;
       }
-      log('scan failed:', error);
+      console.warn(`[Einzelmodus] ${barcode}:`, error instanceof Error ? error.message : error);
       this.playErrorSound();
-      this.setStatus(`${barcode}: ${error instanceof Error ? error.message : String(error)}`, true);
     } finally {
       if (this.run === run) this.run = null;
     }
