@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.31.1] - 2026-12-17
+
+### Changes
+- **Lager — Inventur: Einzelmodus**: no status text is shown next to the switches any more, neither after a successful booking nor on an error. The sounds are the only feedback; errors are still logged to the browser console.
+
 ## [0.31.0] - 2026-12-17
 
 ### New features
