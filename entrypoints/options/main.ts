@@ -8,6 +8,9 @@ import {
   updateSetting,
 } from '../../src/lib/settings';
 import { reloadErpTabs } from '../../src/lib/extension-tabs';
+import { SoundPlayer } from '../../src/lib/sounds';
+import { DEFAULT_THEME, THEMES } from '../../src/lib/themes';
+import type { SoundKind } from '../../src/lib/sounds';
 import type { FeatureDescriptionPart } from '../../src/lib/settings';
 import type { CustomerRegistrationLanguage, ExtensionSettings } from '../../src/lib/types';
 
@@ -533,6 +536,44 @@ const FEATURE_EXTRA_CONFIG: Partial<
   },
 };
 
+const soundPlayer = new SoundPlayer();
+
+/** A general personal theme, not tied to one feature. For now it picks the feedback sounds. */
+function createThemeSection(settings: ExtensionSettings) {
+  const { section, body } = createSettingGroup('Thema');
+
+  const select = document.createElement('select');
+  select.className = 'options__theme-select';
+  select.setAttribute('aria-label', 'Thema');
+  select.name = 'theme';
+  const current = settings.theme ?? DEFAULT_THEME;
+  for (const theme of THEMES) {
+    const option = document.createElement('option');
+    option.value = theme.id;
+    option.textContent = theme.label;
+    option.selected = theme.id === current;
+    select.append(option);
+  }
+  select.addEventListener('change', () => {
+    void updateSetting('theme', select.value as ExtensionSettings['theme']).then(reloadErpTabs);
+  });
+
+  const playButton = (label: string, kind: SoundKind) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = `options__button options__play options__play--${kind}`;
+    button.textContent = label;
+    button.addEventListener('click', () => soundPlayer.play(kind, select.value as ExtensionSettings['theme']));
+    return button;
+  };
+
+  const row = document.createElement('div');
+  row.className = 'options__theme';
+  row.append(select, playButton('▶ Erfolg', 'success'), playButton('▶ Fehler', 'error'));
+  body.append(row);
+  return section;
+}
+
 function showOptionsError(message: string) {
   const form = document.querySelector<HTMLFormElement>('#settings-form');
   if (!form) {
@@ -553,7 +594,7 @@ async function renderOptions() {
 
   try {
     const settings = await getSettings();
-    form.replaceChildren();
+    form.replaceChildren(createThemeSection(settings));
 
     for (const settingGroup of FEATURE_SETTING_GROUPS) {
       const groupFeatures = FEATURE_DEFINITIONS.filter(

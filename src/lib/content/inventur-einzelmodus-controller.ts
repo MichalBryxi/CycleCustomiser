@@ -1,5 +1,7 @@
 import { storage } from 'wxt/utils/storage';
 
+import { getSettings } from '../settings';
+import { SoundPlayer } from '../sounds';
 import { injectStyle } from './inject-style';
 
 const STORAGE_KEY = 'local:inventurEinzelmodusActive' as const;
@@ -117,7 +119,7 @@ export class InventurEinzelmodusController {
   private listening = false;
   private settleTimer: ReturnType<typeof setTimeout> | undefined;
   private run: AbortController | null = null;
-  private audio: AudioContext | null = null;
+  private sounds = new SoundPlayer();
 
   mount(wrapper: HTMLElement) {
     log('mount in', location.href, 'top frame?', window === window.top);
@@ -127,6 +129,9 @@ export class InventurEinzelmodusController {
     void storage.getItem<boolean>(SUCCESS_SOUND_STORAGE_KEY, { fallback: false }).then((enabled) => {
       this.successSound = enabled;
       if (this.successSoundToggle) this.successSoundToggle.checked = enabled;
+    });
+    void getSettings().then((settings) => {
+      this.sounds.theme = settings.theme;
     });
     this.listenForInput();
   }
@@ -156,7 +161,7 @@ export class InventurEinzelmodusController {
     toggle.id = id;
     toggle.addEventListener('change', () => {
       // The click is a user gesture, so the audio context can start here for later sounds.
-      if (toggle.checked) void this.getAudio()?.resume();
+      if (toggle.checked) this.sounds.unlock();
       onChange(toggle.checked);
     });
     const slider = document.createElement('span');
@@ -273,7 +278,7 @@ export class InventurEinzelmodusController {
       if (!articleId) {
         // No text on the page: the sound is the only feedback; the console keeps a trace.
         console.warn(`[Einzelmodus] ${barcode}: Artikel nicht gefunden — nicht eingebucht`);
-        this.playErrorSound();
+        this.sounds.play('error');
         return;
       }
 
@@ -285,7 +290,7 @@ export class InventurEinzelmodusController {
         run.signal,
         'einbuchen',
       );
-      if (this.successSound) this.playSuccessSound();
+      if (this.successSound) this.sounds.play('success');
       log('art_id after einbuchen =', JSON.stringify(getArticleId()));
 
       // Ready for the next scan, unless the ERP moved the focus somewhere on purpose.
@@ -299,65 +304,9 @@ export class InventurEinzelmodusController {
         return;
       }
       console.warn(`[Einzelmodus] ${barcode}:`, error instanceof Error ? error.message : error);
-      this.playErrorSound();
+      this.sounds.play('error');
     } finally {
       if (this.run === run) this.run = null;
     }
-  }
-
-  private getAudio() {
-    try {
-      this.audio ??= new AudioContext();
-    } catch {
-      return null;
-    }
-    return this.audio;
-  }
-
-  /** A short, bright, rising two-note chime — the opposite of the error buzz. */
-  private playSuccessSound() {
-    const audio = this.getAudio();
-    log('playSuccessSound, audio state:', audio?.state ?? 'no AudioContext');
-    if (!audio) return;
-    void audio.resume();
-
-    const notes = [880, 1318.5]; // A5 → E6
-    const noteLength = 0.09;
-    notes.forEach((frequency, index) => {
-      const start = audio.currentTime + index * noteLength;
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(frequency, start);
-      gain.gain.setValueAtTime(0.0001, start);
-      gain.gain.exponentialRampToValueAtTime(0.3, start + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, start + noteLength * (index === notes.length - 1 ? 2 : 1));
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.start(start);
-      oscillator.stop(start + noteLength * 2);
-    });
-  }
-
-  /** A short, low, falling buzz ("eeeergh"). */
-  private playErrorSound() {
-    const audio = this.getAudio();
-    log('playErrorSound, audio state:', audio?.state ?? 'no AudioContext');
-    if (!audio) return;
-    void audio.resume();
-
-    const start = audio.currentTime;
-    const duration = 0.45;
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.type = 'sawtooth';
-    oscillator.frequency.setValueAtTime(220, start);
-    oscillator.frequency.exponentialRampToValueAtTime(90, start + duration);
-    gain.gain.setValueAtTime(0.0001, start);
-    gain.gain.exponentialRampToValueAtTime(0.35, start + 0.02);
-    gain.gain.setValueAtTime(0.35, start + duration - 0.08);
-    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(start);
-    oscillator.stop(start + duration);
   }
 }

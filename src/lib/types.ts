@@ -50,6 +50,18 @@ export type CustomerRegistrationFieldMandatorySettingId =
 
 export type CustomerRegistrationLanguage = 'de' | 'en' | 'fr' | 'it';
 
+export type ThemeId =
+  | 'music'
+  | 'bike'
+  | 'cow'
+  | 'alien'
+  | 'clown'
+  | 'frog'
+  | 'rocket'
+  | 'robot'
+  | 'fanfare'
+  | 'drop';
+
 export type CustomerRegistrationFieldLabelSettingId =
   `customerRegistrationField.${CustomerRegistrationFieldId}.label.${CustomerRegistrationLanguage}`;
 
@@ -108,6 +120,8 @@ export type ExtensionSettings = {
   cupsPrintEtikettePrinterName: string;
   cupsPrintAuftragPrinterName: string;
   customerRegistrationDefaultLanguage: CustomerRegistrationLanguage;
+  /** Personal theme (sounds etc.) for all features. Assigned randomly on install (see background.ts). */
+  theme: ThemeId;
 } & Record<CustomerRegistrationFieldMoveSettingId, boolean> &
   Record<CustomerRegistrationFieldMandatorySettingId, boolean> &
   Record<CustomerRegistrationFieldLabelSettingId, string>;

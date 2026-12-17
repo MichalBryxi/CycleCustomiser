@@ -294,6 +294,7 @@ export const DEFAULT_SETTINGS: ExtensionSettings = {
   cupsPrintEtikettePrinterName: 'Zebra_GK420t',
   cupsPrintAuftragPrinterName: 'pr-1039',
   customerRegistrationDefaultLanguage: 'en',
+  theme: 'music',
   'customerRegistrationField.salutation.moveToExtra': true,
   'customerRegistrationField.firstname.moveToExtra': false,
   'customerRegistrationField.lastname.moveToExtra': false,
@@ -604,7 +605,7 @@ export const FEATURE_DEFINITIONS: FeatureDefinition[] = [
     groupId: 'lager-inventur',
     label: 'Einzelmodus in der Inventarerfassung',
     description:
-      'Fügt in der Inventarerfassung oben einen Schalter „Einzelmodus" hinzu (standardmässig aus; die Stellung bleibt nach dem Neuladen erhalten). Ist er eingeschaltet, wird 250 ms nach dem Scannen eines Barcodes der Button „Einbuchen" fokussiert; dadurch verlässt der Cursor das Barcode-Feld und das ERP sucht den Artikel. Wird kein Artikel gefunden (Barcode-Feld rot), ertönt ein kurzer Fehlerton und es wird nicht eingebucht. Sonst wird „Einbuchen" geklickt und der Cursor wieder ins Barcode-Feld gesetzt. Ein zweiter Schalter „Ton bei Erfolg" (standardmässig aus) spielt dann zusätzlich einen kurzen, hellen Bestätigungston.',
+      'Fügt in der Inventarerfassung oben einen Schalter „Einzelmodus" hinzu (standardmässig aus; die Stellung bleibt nach dem Neuladen erhalten). Ist er eingeschaltet, wird 250 ms nach dem Scannen eines Barcodes der Button „Einbuchen" fokussiert; dadurch verlässt der Cursor das Barcode-Feld und das ERP sucht den Artikel. Wird kein Artikel gefunden (Barcode-Feld rot), ertönt der Fehlerton und es wird nicht eingebucht. Sonst wird „Einbuchen" geklickt und der Cursor wieder ins Barcode-Feld gesetzt. Ein zweiter Schalter „Ton bei Erfolg" (standardmässig aus) spielt dann zusätzlich einen kurzen Bestätigungston. Welche Töne erklingen, hängt vom oben gewählten Thema ab.',
   },
   {
     id: 'absenceCalendarExport',

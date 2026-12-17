@@ -43,6 +43,9 @@ Adds an "Alle Rechnungen herunterladen" button as the first button of the Rechnu
 **Inventur — Einzelmodus (book every scan automatically)**
 Adds an "Einzelmodus" switch to the Inventarerfassung page. When it is on, each scanned barcode is looked up and booked with "Einbuchen" automatically, and the cursor returns to the Barcode field for the next scan. If the ERP does not find the article, a short error sound plays and nothing is booked. An optional second switch, "Ton bei Erfolg", plays a short chime after every successful booking.
 
+**Theme (your own sounds)**
+On the settings page, under "Thema", everyone picks a personal theme, shown as an emoji (🎵 🚲 🐄 👾 🤡 🐸 🚀 🤖 🎺 💧). Today a theme sets the success and error sounds of every feature that plays sounds, such as the Inventur Einzelmodus, so people scanning next to each other can tell their own beeps apart. "▶ Erfolg" and "▶ Fehler" buttons play the selected theme's sounds. A random theme is assigned on installation; a theme you pick is kept.
+
 **Fahrzeuglager — print bike stickers**
 Adds a "Etiketten drucken" button to the Fahrzeuglager toolbar. Clicking it opens a print-ready page with one sticker per visible bike, sized for 150 × 52 mm label stock. Each sticker shows the brand, model, frame size in large type, a scannable QR code with the frame number, and the frame number in bold. Content is rotated 90° so the label reads naturally on a vertical frame tube. QR codes are generated entirely in the browser — no network requests.
 

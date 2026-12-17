@@ -2,6 +2,7 @@ import { defineBackground } from '#imports';
 import { storage } from 'wxt/utils/storage';
 import { CUPS_PRINT_JOBS, handleCupsPrintNavigation } from '../src/lib/cups-print-jobs';
 import { STORAGE_KEY } from '../src/lib/content/registration-to-rental-automation';
+import { randomTheme } from '../src/lib/themes';
 
 const RESULT_URL_FILTER = {
   url: [{ pathEquals: '/customer_registration/result', hostEquals: 'erp.app-room.ch' }],
@@ -51,7 +52,18 @@ export default defineBackground({
     const setSessionAccessLevel = () =>
       chrome.storage.session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' });
 
-    chrome.runtime.onInstalled.addListener(() => { void setSessionAccessLevel(); });
+    // Give everyone a random theme the first time (new install, or the update that
+    // introduced themes). Once a theme is stored — randomly or picked by the user — keep it.
+    const assignTheme = async () => {
+      if ((await storage.getItem('local:theme')) === null) {
+        await storage.setItem('local:theme', randomTheme());
+      }
+    };
+
+    chrome.runtime.onInstalled.addListener(() => {
+      void setSessionAccessLevel();
+      void assignTheme();
+    });
     chrome.runtime.onStartup.addListener(() => { void setSessionAccessLevel(); });
     void setSessionAccessLevel();
 
