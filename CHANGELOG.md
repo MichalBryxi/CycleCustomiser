@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.31.0] - 2026-12-17
+
+### New features
+- **Lager — Inventur: Einzelmodus**: new "Einzelmodus" switch at the top of the Inventarerfassung page, off by default (the position is remembered). When it is on, every scanned barcode is booked automatically: 250 ms after the last keystroke in the Barcode field the extension leaves the field so the ERP looks the article up, waits for the ERP's answer and then clicks "Einbuchen". The cursor goes back to the Barcode field, ready for the next scan.
+- If the ERP finds no article for the barcode (the field turns red), a short low "error" buzz plays, a red message is shown next to the switch and nothing is booked, so no new article is created by accident. The same buzz plays if the ERP does not answer within 8 seconds.
+- A second switch, "Ton bei Erfolg" (off by default), plays a short bright chime after each successful booking.
+- Can be turned off in settings under "Lager > Inventur".
+
+### Changes
+- **Lager — Inventur**: the Einzelmodus switches and the "Artikelreservation laden" button now share one line under the "Inventarerfassung" heading.
+
 ## [0.30.0] - 2026-12-14
 
 ### New features
