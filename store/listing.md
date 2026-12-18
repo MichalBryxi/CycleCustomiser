@@ -8,50 +8,65 @@ Adds configurable workflow helpers to the ERP: print buttons, signature automati
 
 ## Detailed description
 
-Cycle Customiser extends the ERP (erp.app-room.ch) with a set of configurable workflow helpers that reduce repetitive clicks and manual data entry. Every feature can be toggled individually from the extension settings page.
+Cycle Customiser extends the ERP (erp.app-room.ch) with workflow helpers for bike rental, check-in and the back office. Every feature can be switched on or off on the settings page, many with their own options. The toolbar popup has a global on/off switch.
 
-**Rental — print current view**
-Adds a "Print" action to each rental row. Opens a clean print preview with the visible row details — no need to navigate away or copy data manually.
+**Rental list — colours and badges**
+The "Mietende" of rented items is coloured by the time left: green while the end is ahead, then yellow, orange and red once it is 30 and 60 minutes overdue. A badge shows the remaining or overdue time. Open amounts and fully paid reservations are highlighted in red.
+
+**Rental list — print a pick-up list**
+A "Drucken" button collects the positions of every listed rental (customer, article, size, body measurements) and prints them as one pick-up list, coloured per rental, with morning and afternoon bookings told apart. Articles matching a pattern (e.g. helmets) can be skipped.
 
 **Rental — Unterschrift reminder**
-Highlights the signature button with a pulsing red animation so it is never overlooked during a rental handover.
+"Unterschreiben" and "Unterschrift" blink red until the rental is signed, so the signature is never forgotten during a handover.
 
-**Rental — Unterschrift dialog: name pre-fill**
-When the signature dialog opens, automatically fills the Name field with the customer's name from the greeting text.
+**Rental detail — hide "Rechnung"**
+Hides the "Rechnung" button on the rental detail page.
 
-**Customer registration → open rental**
-Adds duration buttons (Half day / 1 day / 2 days) next to the registration submit button. After the customer is registered, the extension automatically navigates to a new rental, pre-selects the customer, and sets the chosen duration.
+**Signature dialog — name pre-fill and green save**
+When the customer accepts the conditions, the Name field is filled from the dialog's greeting and the save button turns green.
 
-**Check-in quantity warning**
-Colour-codes storage order rows based on check-in status so shortfalls are visible at a glance before confirming the order.
+**Rental — "Erfasst durch" filter**
+Shows only the employees whose name matches a pattern in the "Buchung erfasst durch" dropdown, so the list only holds the people working at this location.
 
-**Label printing by check-in quantity**
-Pre-fills the label print dialog with the current check-in quantities, removing the need to enter them manually.
+**Customer registration**
+Move fields into a collapsible "Extra" section, make them mandatory, override labels in German, English, Italian and French, and set the default language. A second submit button registers the customer and opens a new rental with the customer selected and the duration (half day, 1 day, 2 days) set.
 
-**Registration field customisation**
-A per-field matrix lets you move fields into a collapsible "Extra" section, mark fields as mandatory, and override field labels in German, English, Italian and French.
-
-**Rental — "Erfasst durch" filtern**
-Hides entries in the "Buchung erfasst durch" employee dropdown that do not match a configurable regex pattern. Useful for limiting the visible list to relevant staff. Empty pattern (default) shows all entries.
-
-**Rechnungen — Mitarbeiterpreis**
-Adds an "EP+N%" button next to the unit price field on each invoice line. One click calculates the employee price (purchase price plus a configurable markup percentage) and fills it in. The button disables itself when the field already holds the correct value. The markup percentage is configurable in extension settings.
-
-**Rechnungen — download all invoices as one ZIP**
-Adds an "Alle Rechnungen herunterladen" button as the first button of the Rechnungen toolbar. It downloads the PDF of every document in the list, from page 1 to the last page and respecting the active filter, and saves them together as one ZIP file named "YYYY.MM.DD HH:mm - Rechnungen - <location>.zip", with each PDF named after its Beleg-Nr. A panel pinned to the bottom right shows progress and failures and has a stop button; PDFs collected before a stop are still saved. The ZIP is built entirely in the browser.
-
-**Inventur — Einzelmodus (book every scan automatically)**
-Adds an "Einzelmodus" switch to the Inventarerfassung page. When it is on, each scanned barcode is looked up and booked with "Einbuchen" automatically, and the cursor returns to the Barcode field for the next scan. If the ERP does not find the article, a short error sound plays and nothing is booked. An optional second switch, "Ton bei Erfolg", plays a short chime after every successful booking.
-
-**Theme (your own sounds)**
-On the settings page, under "Thema", everyone picks a personal theme, shown as an emoji (🎵 🚲 🐄 👾 🤡 🐸 🚀 🤖 🎺 💧). Today a theme sets the success and error sounds of every feature that plays sounds, such as the Inventur Einzelmodus, so people scanning next to each other can tell their own beeps apart. "▶ Erfolg" and "▶ Fehler" buttons play the selected theme's sounds. A random theme is assigned on installation; a theme you pick is kept.
+**Mietflotte — print labels**
+Prints a size label (number and frame size) for every listed rental item.
 
 **Fahrzeuglager — print bike stickers**
-Adds a "Etiketten drucken" button to the Fahrzeuglager toolbar. Clicking it opens a print-ready page with one sticker per visible bike, sized for 150 × 52 mm label stock. Each sticker shows the brand, model, frame size in large type, a scannable QR code with the frame number, and the frame number in bold. Content is rotated 90° so the label reads naturally on a vertical frame tube. QR codes are generated entirely in the browser — no network requests.
+"Etiketten drucken" prints one sticker per listed bike for 150 × 52 mm label stock: brand, model, frame size in large type, a QR code and the frame number, rotated to read along a vertical frame tube. QR codes are generated in the browser.
+
+**Fahrzeuglager — "In Shop aktualisieren" for all bikes**
+Runs "In Shop aktualisieren" for every bike in the shop, page by page, and shows the results with a CSV download.
+
+**Absence calendar — CSV export**
+Exports the month shown in the Abwesenheitskalender as CSV, for the current location or for all locations.
+
+**Rechnungen — download all invoices as one ZIP**
+Downloads the PDF of every document in the list, all pages and respecting the active filter, as one ZIP with each PDF named after its Beleg-Nr. A panel shows progress and failures and can stop the run. The ZIP is built in the browser.
+
+**Rechnungen — employee price button**
+An "EP+N%" button next to each invoice line's unit price fills in the employee price (purchase price plus a configurable markup), for customers whose type matches a pattern.
+
+**Storage order — check-in warning and label quantities**
+Rows are coloured by check-in status so missing quantities stand out before the order is confirmed, and the label print dialog is pre-filled with the check-in quantities.
+
+**Inventur — Einzelmodus and reservations**
+"Einzelmodus" books every scanned barcode automatically and returns to the Barcode field, with an error sound when an article is not found and an optional success chime. "Artikelreservation laden" reads an .xlsx of reservations and shows where each scanned article is reserved.
+
+**Sidebar stays open**
+Keeps the ERP's sidebar expanded.
+
+**Theme (your own sounds)**
+Everyone picks a personal theme, shown as an emoji (🎵 🚲 🐄 👾 🤡 🐸 🚀 🤖 🎺 💧). It sets the success and error sounds, so people scanning next to each other can tell their beeps apart.
+
+**Direct printing via CUPS**
+Optionally sends ERP print jobs straight to a CUPS print server you configure, instead of the print dialog.
 
 ---
 
-All settings are stored locally in your browser and are not synced across devices. Each machine keeps its own configuration. No data is collected, transmitted, or shared.
+All settings are stored locally in your browser and are not synced across devices. The extension collects no data and sends nothing to third parties; it only talks to the ERP and, if you set one up, your own CUPS print server.
 
 ## Category
 Productivity

@@ -660,7 +660,7 @@ function renderVersion() {
   if (!footer) return;
   const version = chrome.runtime.getManifest().version;
   const link = document.createElement('a');
-  link.href = `https://github.com/MichalBryxi/Cycle-Customiser/blob/main/CHANGELOG.md`;
+  link.href = `https://github.com/MichalBryxi/CycleCustomiser/blob/main/CHANGELOG.md`;
   link.target = '_blank';
   link.rel = 'noopener noreferrer';
   link.textContent = `v${version}`;

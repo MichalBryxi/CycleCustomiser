@@ -27,4 +27,4 @@ No data is ever sent to any server outside your browser.
 
 ## Contact
 
-Questions? Open an issue on [GitHub](https://github.com/MichalBryxi/Cycle-Customiser).
+Questions? Open an issue on [GitHub](https://github.com/MichalBryxi/CycleCustomiser).
