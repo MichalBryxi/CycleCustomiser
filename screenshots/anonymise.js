@@ -1,5 +1,6 @@
 // Anonymisation: personal data is replaced in the ERP's *responses*, before the page renders
-// it, with consistent fakes ("Anna Muster", "Muster Filiale"). No black boxes.
+// it, with fakes that are unmistakably test data (John/Jane Doe, Demo/Test, example.com,
+// 555 phone numbers). No black boxes.
 //
 //   - JSON API (/json/v1/…): named fields per endpoint (MASK_JSON).
 //   - Legacy DataTables (AJAX_class.php, positional aaData rows): columns by title, read from
@@ -11,10 +12,14 @@
 // the scene (its screenshots are then trashed) if any of them, or an e-mail address or phone
 // number that is not one of our fakes, is still visible.
 
-const FIRST_NAMES = ['Anna', 'Luca', 'Mia', 'Noah', 'Lea', 'Elias', 'Sara', 'Jonas', 'Nina', 'Leon', 'Lara', 'Tim'];
-const LAST_NAMES = ['Muster', 'Beispiel', 'Probst', 'Vorlage', 'Musterli', 'Exempel', 'Modell', 'Testmann'];
-const CITIES = ['Musterstadt', 'Beispielwil', 'Vorlagen', 'Testingen'];
-const FAKE_PHONE_PREFIX = '+41 79 000';
+// Only names nobody mistakes for a real person (the English and German placeholder names).
+const FIRST_NAMES = ['John', 'Jane', 'Max', 'Erika'];
+const LAST_NAMES = ['Doe', 'Demo', 'Test', 'Example', 'Mustermann'];
+/** fake person name → the real value it stands for, so two people never share a fake. */
+const personOwners = new Map();
+const CITIES = ['Demo City', 'Testville'];
+// 555-0100…0199: the range reserved for fictional use.
+const FAKE_PHONE_PREFIX = '+1 555-01';
 const leakOriginals = new Set();
 
 function hash(text) {
@@ -50,16 +55,21 @@ function remember(kind, original) {
 const FAKE = {
   first: (v) => pick(FIRST_NAMES, v.trim()),
   last: (v) => pick(LAST_NAMES, v.trim()),
-  /** "Max Muster (Online)" → "Anna Muster (Online)": first word = first name, the rest = last names. */
+  /** "Max Muster (Online)" → "John Doe (Online)": first word = first name, the rest = last names. */
   person: (v) => {
     const [, name, suffix = ''] = v.match(/^(.*?)(\s*\([^)]*\))?$/s);
     const words = name.trim().split(/\s+/);
-    return [FAKE.first(words[0]), ...words.slice(1).map(FAKE.last)].join(' ') + suffix;
+    const base = [FAKE.first(words[0]), ...words.slice(1).map(FAKE.last)].join(' ');
+    // Same fake for the same person; a different person with the same fake gets a number.
+    let candidate = base;
+    for (let n = 2; personOwners.has(candidate) && personOwners.get(candidate) !== name.trim(); n++) candidate = `${base} ${n}`;
+    personOwners.set(candidate, name.trim());
+    return candidate + suffix;
   },
-  street: (v) => `Musterstrasse ${(hash(v) % 90) + 1}`,
+  street: (v) => `Test Street ${(hash(v) % 9) + 1}`,
   // Keyed on the zip digits / the city name alone, so "1234 Town" in a label and the
   // separate zip and city fields get the same fakes.
-  zip: (v) => String(3000 + (hash(v.replace(/\D/g, '')) % 900)),
+  zip: (v) => `999${hash(v.replace(/\D/g, '')) % 10}`,
   city: (v) => pick(CITIES, v.trim()),
   zipCity: (v) => {
     const m = v.trim().match(/^(\d{4,5})\s+(.+)$/);
@@ -77,12 +87,12 @@ const FAKE = {
     const name = FAKE.person(v.split('@')[0].replace(/[._-]+/g, ' ')).toLowerCase().replace(/\s+/g, '.');
     return `${name.normalize('NFD').replace(/[^\w.]/g, '')}@example.com`;
   },
-  phone: (v) => `${FAKE_PHONE_PREFIX} ${String(hash(v) % 100).padStart(2, '0')} ${String((hash(v) >> 8) % 100).padStart(2, '0')}`,
-  text: () => 'Beispielkommentar',
-  birthday: () => '01.01.1990',
+  phone: (v) => `${FAKE_PHONE_PREFIX}${String(hash(v) % 100).padStart(2, '0')}`,
+  text: () => 'Test comment (demo data)',
+  birthday: () => '01.01.2000',
   number: () => '70',
-  location: (v) => `Filiale ${'ABCDEFGH'[hash(v.trim()) % 8]}`,
-  company: () => 'Muster AG',
+  location: (v) => `Demo Branch ${'ABCDEFGH'[hash(v.trim()) % 8]}`,
+  company: () => 'Demo AG',
   mandantNr: () => '1234',
 };
 

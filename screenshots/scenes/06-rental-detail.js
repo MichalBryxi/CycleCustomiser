@@ -26,6 +26,12 @@ await signButton.click();
 const dialog = p.locator('.modal.show:visible, [role="dialog"]:visible').first();
 await dialog.waitFor({ state: 'visible', timeout: 5000 });
 await sleep(600);
+// The extension's parts (name pre-filled from the "Hi …" greeting, green save button) only
+// appear once the conditions switch is on. Flipping it only changes the dialog; nothing is
+// saved (the save button is never clicked, and the guard blocks any write anyway).
+await dialog.getByText('Ich habe die Bedingungen gelesen', { exact: false }).first().click();
+await waitAny(p, 'input[name="rental.rent.modal.signature.name"]', 5000);
+await sleep(800);
 await shot(p, '06-signature-dialog', {
-  mark: ['input[name="rental.rent.modal.signature.name"]', '.modal.show .btn-success'],
+  mark: ['input[name="rental.rent.modal.signature.name"]', '[role="dialog"] button.btn-success:has(.fa-save)'],
 });

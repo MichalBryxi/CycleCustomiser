@@ -54,8 +54,9 @@ selectors, or `{ selector, group: true }` for one outline around all matches.
 ## Anonymisation
 
 No black boxes: personal data is replaced **in the ERP's responses**, before the page renders
-it, with consistent fakes ("Anna Muster", "Musterstrasse 12", "3436 Musterstadt",
-`anna.muster@example.com`, "+41 79 000 …", "Filiale C", "Muster AG"). The same real value
+it, with fakes that can't be mistaken for real data: "John Doe", "Jane Test",
+"Test Street 3", "9994 Demo City", `john.doe@example.com`, "+1 555-0142" (the range reserved
+for fiction), "Test comment (demo data)", "Demo Branch C", "Demo AG". The same real value
 always gets the same fake, so the list, the detail page and the signature greeting agree.
 Everything lives in `anonymise.js`:
 
@@ -85,8 +86,8 @@ Before a scene runs, its old screenshots are trashed; a failed scene trashes wha
 | 01-options | Settings page (viewport + full length) |
 | 02-popup | Toolbar popup |
 | 04-rental-list-demo | Rental list with only the demo rows (live rows answered empty): every colour, badge, open amount, reserved+paid, "Drucken", plus a row menu with the blinking "Unterschreiben" |
-| 06-rental-detail, 06-signature-dialog | Blinking "Unterschrift", hidden "Rechnung"; signature dialog with pre-filled name and green save |
-| 08-rental-new-erfasst-durch | Filtered "Erfasst durch" dropdown (form never submitted) |
+| 06-rental-detail, 06-signature-dialog | Blinking "Unterschrift", hidden "Rechnung"; signature dialog with the conditions switch on (on screen only): pre-filled name and green save |
+| 08-rental-new-erfasst-durch | "Erfasst durch" dropdown filtered to "^Jane " (pattern set for the run, then restored; form never submitted) |
 | 09-customer-registration | Rearranged registration form, second submit button |
 | 10-rental-fleet | Mietflotte print button |
 | 11-storage-order | Check-in colours (needs `STORAGE_ORDER_URL`) |
