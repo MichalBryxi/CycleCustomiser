@@ -63,7 +63,8 @@ Everything lives in `anonymise.js`:
 - `MASK_JSON`: JSON API fields by endpoint and key path (rental list and detail, contact,
   signature greeting, staff dropdown, Mandant/company info for the top bar);
 - `MASK_DATATABLES`: legacy DataTables (`AJAX_class.php`) columns by title, read from the
-  page's own DataTables settings (Fahrzeuglager Standort/Einkaufsort, Rechnungen Kunde/Ort);
+  page's own DataTables settings (Fahrzeuglager: Art. Nr., Barcode, Rent-EAN, Marke, Modell,
+  serial numbers, Farbe, VP, AP, Standort, Einkaufsort; Rechnungen: Kunde, PLZ / Ort);
 - `MASK_CUSTOM`: anything else, as a function (the absence calendar's staff names);
 - the logged-in user's name in the top bar is not in any response, so that one element
   (`data-cy="dropdown-profile-topbar"`) gets its text swapped in the DOM.

@@ -52,6 +52,8 @@ function remember(kind, original) {
   }
 }
 
+const INVENTORY_KINDS = new Set(['artNr', 'barcode', 'brand', 'model', 'serial', 'color', 'price']);
+
 const FAKE = {
   first: (v) => pick(FIRST_NAMES, v.trim()),
   last: (v) => pick(LAST_NAMES, v.trim()),
@@ -94,6 +96,14 @@ const FAKE = {
   location: (v) => `Demo Branch ${'ABCDEFGH'[hash(v.trim()) % 8]}`,
   company: () => 'Demo AG',
   mandantNr: () => '1234',
+  // Inventory (not personal, but the real stock is nobody's business either).
+  artNr: (v) => `DEMO-${String(hash(v) % 10000).padStart(4, '0')}`,
+  barcode: (v) => `0000000${String(hash(v) % 1000000).padStart(6, '0')}`,
+  brand: (v) => pick(['Demo Bikes', 'Test Cycles', 'Example Bike Co.'], v.trim()),
+  model: (v) => `Demo Model ${(hash(v) % 90) + 10}`,
+  serial: (v) => `TEST-SN-${String(hash(v) % 1000000).padStart(6, '0')}`,
+  color: (v) => pick(['Demo Grey', 'Test Blue', 'Sample Red', 'Example Green'], v.trim()),
+  price: (v) => `${((hash(v) % 90) + 10) * 100}.00`,
 };
 
 function fake(kind, value) {
@@ -111,7 +121,9 @@ function fake(kind, value) {
     return branch;
   }
   if (kind === 'knownValues') return replaceKnown(value);
-  remember(kind, value);
+  // Inventory data is faked, but not leak-checked: its values (prices, "M", colours) are
+  // too generic and also appear in unrelated places.
+  if (!INVENTORY_KINDS.has(kind)) remember(kind, value);
   const result = FAKE[kind](value);
   fakes.set(value.trim(), result);
   if (kind === 'first' || kind === 'last') return result;
@@ -174,7 +186,11 @@ function maskPath(node, keys, kind) {
 
 // ── Legacy DataTables (AJAX_class.php?table_id=…) ───────────────────────────────────────
 const MASK_DATATABLES = {
-  lagerliste_table: { Standort: 'standort', Einkaufsort: 'standort' },
+  lagerliste_table: {
+    'Art. Nr.': 'artNr', Barcode: 'barcode', 'Rent-EAN': 'barcode', Marke: 'brand', Modell: 'model',
+    'Rh.-Nr. Seriennr. Schlüsselnr.': 'serial', Farbe: 'color', VP: 'price', AP: 'price',
+    Standort: 'standort', Einkaufsort: 'standort',
+  },
   bikes_reserved_in_bills: { Kunde: 'person', 'PLZ / Ort': 'zipCity' },
   overview_rechnungen: { Kunde: 'person', 'PLZ / Ort': 'zipCity' },
 };
