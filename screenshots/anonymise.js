@@ -52,6 +52,18 @@ function remember(kind, original) {
   }
 }
 
+/** "1234567…" with as many digits as the original has characters (min. `min`, max. 13). */
+function digits(v, min = 5) {
+  const length = Math.min(13, Math.max(min, v.replace(/\s/g, '').length));
+  return '1234567890123'.slice(0, length);
+}
+const numbering = new Map();
+/** 1, 2, 3… per kind, in the order the distinct values are first seen. */
+function numbered(kind, v) {
+  const seen = numbering.get(kind) ?? numbering.set(kind, new Map()).get(kind);
+  if (!seen.has(v.trim())) seen.set(v.trim(), seen.size + 1);
+  return seen.get(v.trim());
+}
 const INVENTORY_KINDS = new Set(['artNr', 'barcode', 'brand', 'model', 'serial', 'color', 'price']);
 
 const FAKE = {
@@ -96,14 +108,19 @@ const FAKE = {
   location: (v) => `Demo Branch ${'ABCDEFGH'[hash(v.trim()) % 8]}`,
   company: () => 'Demo AG',
   mandantNr: () => '1234',
-  // Inventory (not personal, but the real stock is nobody's business either).
-  artNr: (v) => `DEMO-${String(hash(v) % 10000).padStart(4, '0')}`,
-  barcode: (v) => `0000000${String(hash(v) % 1000000).padStart(6, '0')}`,
-  brand: (v) => pick(['Demo Bikes', 'Test Cycles', 'Example Bike Co.'], v.trim()),
-  model: (v) => `Demo Model ${(hash(v) % 90) + 10}`,
-  serial: (v) => `TEST-SN-${String(hash(v) % 1000000).padStart(6, '0')}`,
-  color: (v) => pick(['Demo Grey', 'Test Blue', 'Sample Red', 'Example Green'], v.trim()),
-  price: (v) => `${((hash(v) % 90) + 10) * 100}.00`,
+  // Inventory (not personal, but the real stock is nobody's business either): labels are
+  // numbered per distinct value ("Test Marke 1", "Test Marke 2"), numbers are 12345…
+  artNr: (v) => digits(v),
+  barcode: (v) => digits(v),
+  serial: (v) => digits(v),
+  brand: (v) => `Test Marke ${numbered('brand', v)}`,
+  model: (v) => `Test Modell ${numbered('model', v)}`,
+  color: (v) => `Test Farbe ${numbered('color', v)}`,
+  /** "5100.00" → "1234.00", "929.00" → "123.00": same magnitude, obviously made up. */
+  price: (v) => {
+    const [whole, decimals] = v.trim().split('.');
+    return digits(whole, 1) + (decimals !== undefined ? '.' + '0'.repeat(decimals.length) : '');
+  },
 };
 
 function fake(kind, value) {
@@ -164,7 +181,15 @@ const MASK_JSON = [
   ['/json/v1/company/instance/availableInstances', { 'data[].location': 'location', 'data[].companyname': 'company', 'data[].city': 'zipCity', 'data[].phone': 'phone' }],
   ['/json/v1/settings/company/data', { 'data.location': 'location', 'data.companyName': 'company', 'data.place': 'zipCity', 'data.phoneNr': 'phone', 'data.mail': 'email' }],
   ['/json/v1/system/settings/list', { 'data.org_firma.fir_location': 'location', 'data.org_firma.fir_name': 'company' }],
-  ['/json/v1/company/location/items', { 'data[].city': 'zipCity', 'data[].phone': 'phone', 'data[].mail': 'email' }],
+  ['/json/v1/company/location/items', {
+    'data[].companyname': 'company', 'data[].location': 'location', 'data[].street': 'street',
+    'data[].city': 'zipCity', 'data[].phone': 'phone', 'data[].mail': 'email',
+  }],
+  // Mietflotte list
+  ['/json/v1/rental/objectitem/DataTableData', {
+    'data.data[].rentean': 'barcode', 'data.data[].artNumber': 'artNr', 'data.data[].brand': 'brand',
+    'data.data[].model': 'model', 'data.data[].color': 'color', 'data.data[].serial': 'serial',
+  }],
 ];
 
 function maskPath(node, keys, kind) {

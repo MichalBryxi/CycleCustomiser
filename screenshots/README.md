@@ -56,7 +56,9 @@ selectors, or `{ selector, group: true }` for one outline around all matches.
 No black boxes: personal data is replaced **in the ERP's responses**, before the page renders
 it, with fakes that can't be mistaken for real data: "John Doe", "Jane Test",
 "Test Street 3", "9994 Demo City", `john.doe@example.com`, "+1 555-0142" (the range reserved
-for fiction), "Test comment (demo data)", "Demo Branch C", "Demo AG". The same real value
+for fiction), "Test comment (demo data)", "Demo Branch C", "Demo AG"; inventory as "Test Marke 1",
+"Test Modell 2", "Test Farbe 3" and numbers as 12345… (article numbers, EANs, serials,
+prices like 1234.00). The same real value
 always gets the same fake, so the list, the detail page and the signature greeting agree.
 Everything lives in `anonymise.js`:
 
