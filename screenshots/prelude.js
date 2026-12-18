@@ -100,11 +100,27 @@ async function assertContentScript(p, timeout = 10000) {
   throw new Error(`the extension's content script did not start on ${p.url()}`);
 }
 
-async function newErpPage(path, size) {
+/**
+ * Rewrites a JSON (GET) response before the ERP sees it: `edit(json)` changes it in place.
+ * Routes registered later win in Playwright, so this runs before the guard's catch-all;
+ * it only ever handles GET requests, everything else still falls through to the guard.
+ */
+async function rewriteJson(p, urlGlob, edit) {
+  await p.route(urlGlob, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const json = await response.json();
+    edit(json);
+    return route.fulfill({ response, json });
+  });
+}
+
+async function newErpPage(path, size, { setup } = {}) {
   const url = path.startsWith('http') ? path : ERP + path;
   assertSafeUrl(url);
   const p = await newPage(size);
   await guard(p);
+  if (setup) await setup(p);
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   if (/\/login|\/auth/i.test(p.url())) throw new Error(`not logged in (landed on ${p.url()})`);
   await assertContentScript(p);

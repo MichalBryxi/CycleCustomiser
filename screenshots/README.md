@@ -72,8 +72,7 @@ Before a scene runs, its old screenshots are trashed; a failed scene trashes wha
 |---|---|
 | 01-options | Settings page (viewport + full length) |
 | 02-popup | Toolbar popup |
-| 03-rental-list | Mietende colours, badges, open amount, reserved+paid on live data |
-| 04-rental-list-demo | Same with demo rows: every colour case |
+| 04-rental-list-demo | Rental list with only the demo rows (live rows answered empty): every colour, badge, open amount, reserved+paid, "Drucken" |
 | 05-rental-action-menu | Row menu with "Drücken" and blinking "Unterschreiben" |
 | 06-rental-detail, 06-signature-dialog | Blinking "Unterschrift", hidden "Rechnung"; signature dialog with pre-filled name and green save |
 | 08-rental-new-erfasst-durch | Filtered "Erfasst durch" dropdown (form never submitted) |
