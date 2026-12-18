@@ -44,7 +44,7 @@ export default defineConfig({
   manifest: {
     name: 'Cycle Customiser',
     description: 'Customises the ERP interface with configurable workflow helpers.',
-    homepage_url: 'https://github.com/MichalBryxi/cycle-customiser',
+    homepage_url: 'https://github.com/MichalBryxi/Cycle-Customiser',
     permissions: ['storage', 'webNavigation'],
     host_permissions: ['https://erp.app-room.ch/*'],
     // The CUPS server address is user-configured per device (options page), so its

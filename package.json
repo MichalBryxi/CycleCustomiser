@@ -4,9 +4,9 @@
   "private": true,
   "repository": {
     "type": "git",
-    "url": "https://github.com/MichalBryxi/cycle-customiser"
+    "url": "https://github.com/MichalBryxi/Cycle-Customiser"
   },
-  "homepage": "https://github.com/MichalBryxi/cycle-customiser",
+  "homepage": "https://github.com/MichalBryxi/Cycle-Customiser",
   "type": "module",
   "packageManager": "pnpm@10.26.2",
   "scripts": {
