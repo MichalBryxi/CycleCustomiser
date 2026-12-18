@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.32.1] - 2026-12-18
+
+### Changes
+- The extension is now called **Cycle Customiser** (formerly AppRoom Customiser).
+- The homepage and changelog links point to the renamed GitHub repository.
+
 ## [0.32.0] - 2026-12-17
 
 ### New features
