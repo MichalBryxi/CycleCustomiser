@@ -5,7 +5,7 @@ dev browser (logged-in profile in `.wxt/chrome-data`, dev build of the extension
 
 ```bash
 pnpm dev:screenshots     # terminal 1: pnpm dev + DevTools port 9240; log into the ERP if asked
-pnpm screenshots         # terminal 2: all scenes → ~/Downloads/cycle-customiser-screenshots/
+pnpm screenshots         # terminal 2: all scenes → docs/screenshots/ (committed; the main README shows them)
 pnpm screenshots 03 06   # only scenes whose file name starts with 03 or 06
 ```
 
@@ -86,24 +86,31 @@ Before a scene runs, its old screenshots are trashed; a failed scene trashes wha
 
 | Scene | Shows |
 |---|---|
-| 01-options | Settings page (viewport + full length) |
+| 01-options | Settings page |
 | 02-popup | Toolbar popup |
-| 04-rental-list-demo | Rental list with only the demo rows (live rows answered empty): every colour, badge, open amount, reserved+paid, "Drucken", plus a row menu with the blinking "Unterschreiben" |
+| 04-rental-list-demo | Rental list with only the demo rows (plus one faked real row): every colour, badge, open amount, reserved+paid, "Drucken", and a row menu with the blinking "Unterschreiben" |
+| 05-rental-print | What "Drucken" prints (list cut to 3 rentals, demo rows off for the run) |
 | 06-rental-detail, 06-signature-dialog | Blinking "Unterschrift", hidden "Rechnung"; signature dialog with the conditions switch on (on screen only): pre-filled name and green save |
 | 08-rental-new-erfasst-durch | "Erfasst durch" dropdown filtered to "^Jane " (pattern set for the run, then restored; form never submitted) |
 | 09-customer-registration | Rearranged registration form, second submit button |
-| 10-rental-fleet | Mietflotte print button |
+| 10-rental-fleet, 10-rental-fleet-print | Mietflotte print button; the labels it prints |
 | 11-storage-order | Check-in colours (needs `STORAGE_ORDER_URL`) |
-| 12-fahrzeuglager | Sticker print + shop sync buttons |
-| 13-absence-calendar | Export button |
+| 12-fahrzeuglager, 12-fahrzeuglager-stickers-print | Sticker print + shop sync buttons; the stickers it prints (list cut to 3 bikes) |
+| 13-absence-calendar, 13-absence-calendar-csv | Export buttons; the CSV "CSV exportieren" generates |
 | 14-rechnungen | "Alle Rechnungen herunterladen" |
 | 15-rechnung-detail | EP+N% buttons (needs `RECHNUNG_URL`) |
 
-Not covered on purpose: Inventur (Reservation, Einzelmodus), anything that prints, downloads,
-syncs or saves.
+**Prints** (`capturePrint`): the guard lets the extension's blank print window through; its
+HTML is read over CDP while Chrome's print preview holds it, copied into an offline tab
+rendered as print media (label prints as upright cards), leak-checked and screenshotted. The
+print window is then closed, which cancels the print: nothing reaches a printer.
+**Downloads** (`catchDownloads` + `shotCsv`): the extension's Blob download is caught in its
+own script world and rendered as a table; nothing is saved to `~/Downloads`.
 
-A scene is `prelude.js` + one `scenes/NN-name.js`, wrapped by `run.sh` into a
+Not covered on purpose: Inventur (Reservation, Einzelmodus), the shop sync, "Alle Mandanten
+exportieren" (switches the Mandant), "Alle Rechnungen herunterladen" (POSTs; the PDFs are
+rendered by the server and can't be faked), direct CUPS printing, anything that saves.
+
+A scene is `prelude.js` + `anonymise.js` + one `scenes/NN-name.js`, wrapped by `run.sh` into a
 `playwright-cli run-code` function. To add one, copy a scene and use `newErpPage()`, `waitAny()`,
-`shot()` / `shotOf()` with a `mark`.
-
-Screenshots of live data show real customers. Use the demo-row shots for anything public.
+`shot()` / `shotOf()` with a `mark`, `capturePrint()`, `catchDownloads()`.

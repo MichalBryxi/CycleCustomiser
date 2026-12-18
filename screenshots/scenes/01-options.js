@@ -10,4 +10,3 @@ await p.evaluate(() => {
     input.value = '^Jane '; // the same pattern scene 08 uses
 });
 await shot(p, '01-options');
-await shot(p, '01-options-full', { fullPage: true });

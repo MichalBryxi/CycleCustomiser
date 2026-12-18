@@ -44,12 +44,21 @@ async function guard(p) {
     }
     return route.continue();
   });
-  // Anything that tries to open a new tab (print preview, PDF, download) is closed at once.
+  // Anything that tries to open a new tab (print preview, PDF, download) is closed at once,
+  // except the one blank print window capturePrint() is waiting for.
   p.on('popup', (popup) => {
+    if (p.cyclePrintWaiter && popup.url() === 'about:blank') {
+      p.cyclePrintWaiter(popup);
+      p.cyclePrintWaiter = null;
+      return;
+    }
     blocked.push(`popup ${popup.url()}`);
     void popup.close().catch(() => {});
   });
-  p.on('dialog', (dialog) => void dialog.dismiss().catch(() => {}));
+  p.on('dialog', (dialog) => {
+    blocked.push(`dialog dismissed: ${dialog.message().slice(0, 80)}`);
+    void dialog.dismiss().catch(() => {});
+  });
 }
 
 async function newPage({ width = CFG.width, height = CFG.height } = {}) {
@@ -110,6 +119,7 @@ async function rewriteJson(p, urlGlob, edit) {
     if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();
     const json = await response.json();
+    await maskJson(route, json); // this route wins over installMasking's, so mask here too
     edit(json);
     return route.fulfill({ response, json });
   });
@@ -157,7 +167,7 @@ async function waitAny(p, selector, timeout = CFG.timeout) {
 }
 
 function file(name) {
-  return `${CFG.out}/cycle-customiser-${name}.png`;
+  return `${CFG.out}/${name}.png`;
 }
 
 /**
@@ -320,6 +330,156 @@ async function hideErpModals(p, wait = 4000) {
     }
     await sleep(250);
   }
+}
+
+/**
+ * Clicks `trigger` and screenshots what the extension's print window would print.
+ * The window is about:blank with HTML the extension writes into it, then print(). The
+ * print preview freezes the window, but its DOM is still readable over CDP; the HTML is
+ * copied into an offline tab rendered as print media, leak-checked and screenshotted.
+ * Closing the print window cancels the print: nothing ever reaches a printer.
+ */
+async function capturePrint(p, trigger, name, { width = 1123, height = 794, timeout = CFG.timeout, labels = null } = {}) {
+  const popupOpened = new Promise((resolve) => (p.cyclePrintWaiter = resolve));
+  // The print window opening is what counts: Playwright may still report the click as timed
+  // out (button re-rendered, never "stable"). Without a window after 5 s, click from inside
+  // the page instead (same click event for the extension).
+  const clicked = trigger.click({ timeout: 5000 }).then(() => 'clicked', () => 'click failed');
+  let popup = await Promise.race([popupOpened, clicked.then(() => sleep(1000)).then(() => null)]);
+  if (!popup && (await clicked) === 'click failed') {
+    await trigger.evaluate((el) => el.click(), undefined, { timeout: 5000 }).catch(() => {});
+  }
+  popup ??= await Promise.race([popupOpened, sleep(timeout).then(() => null)]);
+  p.cyclePrintWaiter = null;
+  if (!popup) throw new Error('no print window opened');
+  opened.push(popup);
+  const session = await ctx.newCDPSession(popup);
+  let html = '';
+  let stable = 0;
+  for (let i = 0; i < 60 && stable < 3; i++) {
+    await sleep(500);
+    const { root } = await session.send('DOM.getDocument', { depth: -1 }).catch(() => ({ root: null }));
+    const node = root?.children?.find((c) => c.nodeName === 'HTML');
+    if (!node) continue;
+    const { outerHTML } = await session.send('DOM.getOuterHTML', { nodeId: node.nodeId });
+    const hasBody = /<body[^>]*>\s*<\S/.test(outerHTML);
+    stable = hasBody && outerHTML === html ? stable + 1 : 0;
+    html = outerHTML;
+  }
+  await session.detach().catch(() => {});
+  await popup.close({ runBeforeUnload: false }).catch(() => {});
+  if (!/<body[^>]*>\s*<\S/.test(html)) throw new Error('the print window stayed empty');
+  const view = await newPage({ width, height });
+  await view.route('**/*', (route) => (route.request().url().startsWith('data:') ? route.continue() : route.abort()));
+  await view.emulateMedia({ media: 'print' });
+  await view.setContent(`<!doctype html>${html}`);
+  await sleep(500);
+  // Label printers: one label per page, turned for the tape. Shown as upright cards on a
+  // grey sheet instead (labels = the label element's selector).
+  if (labels) {
+    await view.evaluate((selector) => {
+      const style = document.createElement('style');
+      style.textContent = `html, body { background: #e6e6ea !important; }
+        body { display: flex; flex-wrap: wrap; gap: 18px; padding: 24px !important; align-items: flex-start; }`;
+      document.head.append(style);
+      for (const label of document.querySelectorAll(selector)) {
+        const { width, height } = label.getBoundingClientRect();
+        const card = document.createElement('div');
+        card.style.cssText = `position: relative; flex: none; width: ${height}px; height: ${width}px;
+          background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.25); border-radius: 3px;`;
+        label.replaceWith(card);
+        card.append(label);
+        label.style.position = 'absolute';
+        label.style.left = '0';
+        label.style.top = '0';
+        label.style.transformOrigin = 'top left';
+        label.style.transform = `translateY(${width}px) rotate(-90deg)`;
+      }
+    }, labels);
+    await sleep(300);
+  }
+  await assertNoLeaks(view, { force: true });
+  await view.screenshot({ path: file(name), fullPage: true });
+  log('saved', file(name));
+}
+
+/**
+ * Catches files the extension generates (Blob + <a download>.click()) instead of letting
+ * Chrome save them: hooks URL.createObjectURL and HTMLAnchorElement.click in the
+ * extension's own script worlds (CDP), in every frame. Returns { take(timeout) } that
+ * resolves to [{ name, text }]. Nothing lands in ~/Downloads.
+ */
+async function catchDownloads(p) {
+  const session = await ctx.newCDPSession(p);
+  const contexts = new Set();
+  session.on('Runtime.executionContextCreated', ({ context }) => {
+    if (context.origin === `chrome-extension://${CFG.extensionId}`) contexts.add(context.id);
+  });
+  session.on('Runtime.executionContextDestroyed', ({ executionContextId }) => contexts.delete(executionContextId));
+  await session.send('Runtime.enable');
+  await sleep(300);
+  const hook = `(() => {
+    if (window.cycleDownloads) return;
+    window.cycleDownloads = [];
+    const blobs = new Map();
+    const create = URL.createObjectURL;
+    URL.createObjectURL = (object) => { const url = create.call(URL, object); blobs.set(url, object); return url; };
+    const click = HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click = function () {
+      const blob = blobs.get(this.href);
+      if (this.download && blob) { blob.text().then((text) => window.cycleDownloads.push({ name: this.download, text })); return; }
+      return click.call(this);
+    };
+  })()`;
+  for (const id of contexts) await session.send('Runtime.evaluate', { expression: hook, contextId: id }).catch(() => {});
+  if (!contexts.size) throw new Error('no extension script context to hook downloads into');
+  return {
+    async take(timeout = CFG.timeout) {
+      const deadline = Date.now() + timeout;
+      while (Date.now() < deadline) {
+        for (const id of contexts) {
+          const { result } = await session
+            .send('Runtime.evaluate', { expression: 'JSON.stringify(window.cycleDownloads ?? [])', contextId: id, returnByValue: true })
+            .catch(() => ({ result: { value: '[]' } }));
+          const files = JSON.parse(result.value);
+          if (files.length) { await session.detach().catch(() => {}); return files; }
+        }
+        await sleep(300);
+      }
+      await session.detach().catch(() => {});
+      throw new Error('no download was generated');
+    },
+  };
+}
+
+/** Renders a downloaded CSV (";"-separated) as a table, leak-checks it and screenshots it. */
+async function shotCsv({ name: filename, text }, name, { width = 1400 } = {}) {
+  const rows = text.replace(/^\uFEFF/, '').trim().split(/\r?\n/).map((line) => {
+    const cells = [];
+    let cell = '', quoted = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (quoted && ch === '"' && line[i + 1] === '"') { cell += '"'; i++; }
+      else if (ch === '"') quoted = !quoted;
+      else if (ch === ';' && !quoted) { cells.push(cell); cell = ''; }
+      else cell += ch;
+    }
+    cells.push(cell);
+    return cells;
+  });
+  const view = await newPage({ width, height: 400 });
+  await view.setContent(`<!doctype html><meta charset="utf-8"><style>
+    body { font: 13px -apple-system, system-ui, sans-serif; margin: 24px; color: #222; background: #fff; }
+    h1 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+    h1 span { color: #888; font-weight: 400; }
+    table { border-collapse: collapse; }
+    td { border: 1px solid #d0d0d0; padding: 3px 7px; white-space: nowrap; }
+    tr:first-child td { background: #f2f2f2; font-weight: 600; }
+  </style><h1>${filename.replace(/</g, '&lt;')} <span>(CSV, ${rows.length} lines)</span></h1>
+  <table>${rows.map((r) => `<tr>${r.map((c) => `<td>${c.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</td>`).join('')}</tr>`).join('')}</table>`);
+  await assertNoLeaks(view, { force: true });
+  await view.screenshot({ path: file(name), fullPage: true });
+  log('saved', file(name));
 }
 
 async function cleanup() {

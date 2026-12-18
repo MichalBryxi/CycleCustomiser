@@ -64,7 +64,7 @@ function numbered(kind, v) {
   if (!seen.has(v.trim())) seen.set(v.trim(), seen.size + 1);
   return seen.get(v.trim());
 }
-const INVENTORY_KINDS = new Set(['artNr', 'barcode', 'brand', 'model', 'serial', 'color', 'price']);
+const INVENTORY_KINDS = new Set(['docNr', 'objectLabel', 'artNr', 'barcode', 'brand', 'model', 'serial', 'color', 'price']);
 
 const FAKE = {
   first: (v) => pick(FIRST_NAMES, v.trim()),
@@ -117,6 +117,21 @@ const FAKE = {
   model: (v) => `Test Modell ${numbered('model', v)}`,
   color: (v) => `Test Farbe ${numbered('color', v)}`,
   /** "5100.00" → "1234.00", "929.00" → "123.00": same magnitude, obviously made up. */
+  /** Mietobjekt label "<EAN> / <brand> / <model…> / <size> / Rahmenhöhe: <size>". */
+  objectLabel: (v) => {
+    const parts = v.split(' / ').map((s) => s.trim());
+    const tail = parts.slice(-2).filter((s, i) => i === 1 ? /^Rahmenh/.test(s) : true);
+    const keep = parts.length >= 4 && /^Rahmenh/.test(parts.at(-1)) ? parts.slice(-2) : [];
+    const middle = parts.slice(1, parts.length - keep.length);
+    return [
+      digits(parts[0]),
+      middle.length ? `Test Marke ${numbered('brand', middle[0])}` : null,
+      middle.length > 1 ? `Test Modell ${numbered('model', middle.slice(1).join(' / '))}` : null,
+      ...keep,
+    ].filter(Boolean).join(' / ');
+  },
+  /** Document numbers: every digit run becomes 1234… of the same length ("R-3756-7752" → "R-1234-1234"). */
+  docNr: (v) => v.replace(/\d+/g, (run) => digits(run, 1)),
   price: (v) => {
     const [whole, decimals] = v.trim().split('.');
     return digits(whole, 1) + (decimals !== undefined ? '.' + '0'.repeat(decimals.length) : '');
@@ -185,6 +200,9 @@ const MASK_JSON = [
     'data[].companyname': 'company', 'data[].location': 'location', 'data[].street': 'street',
     'data[].city': 'zipCity', 'data[].phone': 'phone', 'data[].mail': 'email',
   }],
+  // Mietobjekt dropdowns on the rental form (also what the rental print shows)
+  ['/json/v1/rental/objectitem/availableobjectItemdropdown', { 'data[].label': 'objectLabel' }],
+  ['/json/v1/rental/object/AvailableObjectItemDropdown/', { 'data[].label': 'objectLabel' }],
   // Mietflotte list
   ['/json/v1/rental/objectitem/DataTableData', {
     'data.data[].rentean': 'barcode', 'data.data[].artNumber': 'artNr', 'data.data[].brand': 'brand',
@@ -217,13 +235,25 @@ const MASK_DATATABLES = {
     Standort: 'standort', Einkaufsort: 'standort',
   },
   bikes_reserved_in_bills: { Kunde: 'person', 'PLZ / Ort': 'zipCity' },
-  overview_rechnungen: { Kunde: 'person', 'PLZ / Ort': 'zipCity' },
+  overview_rechnungen: {
+    'Beleg-Nr.': 'docNr', 'Auftr. Nr.': 'docNr', 'Referenz Nr.': 'docNr', 'K-Nr./KKNr.': 'docNr',
+    Kunde: 'person', 'PLZ / Ort': 'zipCity',
+  },
 };
 
 // ── Other legacy responses: URL pattern → function that masks the parsed JSON in place.
 // Each must find something to mask, otherwise it throws and the scene fails (a changed
 // response must not slip through unmasked).
 const MASK_CUSTOM = [
+  // Rechnungen: the payment reference ("P-ID: 0000…") inside the Status cell.
+  [/AJAX_class\.php\?.*table_id=overview_rechnungen/, (json) => {
+    const pid = /(P-ID:(?:\s|<[^>]*>)*)(\d{6,})/g;
+    for (const row of json.aaData ?? []) {
+      row.forEach((cell, i) => {
+        if (typeof cell === 'string') row[i] = cell.replace(pid, (_, label, nr) => label + digits(nr));
+      });
+    }
+  }],
   // Absence calendar month grid (JSON, served as text/html): rows of cells, the first cell
   // of each staff row holds the name; the first two rows are headers (title, weekdays).
   [/\/ajax_master\.php\?.*get=get_month/, (rows) => {
@@ -299,22 +329,43 @@ async function maskDataTable(route, json) {
   jobs.forEach((j, i) => (j.row[j.index] = masked[i]));
 }
 
+function maskRules(url) {
+  return {
+    jsonRule: MASK_JSON.find(([prefix]) => url.includes(prefix)),
+    isDataTable: url.includes('/office/inc/classes/AJAX_class.php') && url.includes('table_id='),
+    custom: MASK_CUSTOM.find(([pattern]) => pattern.test(url)),
+  };
+}
+
+/** Applies every rule for this request's URL to the parsed response, in place. */
+async function maskJson(route, json) {
+  const { jsonRule, isDataTable, custom } = maskRules(route.request().url());
+  if (jsonRule) for (const [path, kind] of Object.entries(jsonRule[1])) maskPath(json, path.split('.'), kind);
+  if (isDataTable) await maskDataTable(route, json);
+  if (custom) custom[1](json);
+}
+
+const DEMO_LOGO = `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="46" viewBox="0 0 140 46">
+  <rect x="1" y="1" width="138" height="44" rx="6" fill="#fff" stroke="#8b8b96" stroke-width="2" stroke-dasharray="5 4"/>
+  <text x="70" y="30" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="20" font-weight="700" fill="#55555f">DEMO</text>
+</svg>`;
+
 /** Installs response masking on an ERP tab (GET only; everything else still hits the guard). */
 async function installMasking(p) {
   await p.route(`${ERP}/**`, async (route) => {
     const request = route.request();
     if (request.method() !== 'GET') return route.fallback();
     const url = request.url();
-    const jsonRule = MASK_JSON.find(([prefix]) => url.includes(prefix));
-    const isDataTable = url.includes('/office/inc/classes/AJAX_class.php') && url.includes('table_id=');
-    const custom = MASK_CUSTOM.find(([pattern]) => pattern.test(url));
+    // The company logo (e.g. on the registration page) → a neutral placeholder.
+    if (/\/show_image\.php\?.*img=company_image/.test(url)) {
+      return route.fulfill({ contentType: 'image/svg+xml', body: DEMO_LOGO });
+    }
+    const { jsonRule, isDataTable, custom } = maskRules(url);
     if (!jsonRule && !isDataTable && !custom) return route.fallback();
     try {
       const response = await route.fetch();
       const json = JSON.parse(await response.text());
-      if (jsonRule) for (const [path, kind] of Object.entries(jsonRule[1])) maskPath(json, path.split('.'), kind);
-      if (isDataTable) await maskDataTable(route, json);
-      if (custom) custom[1](json);
+      await maskJson(route, json);
       // Same content type as the original (the calendar's JSON comes as text/html).
       return route.fulfill({ response, body: JSON.stringify(json) });
     } catch (error) {
@@ -396,8 +447,8 @@ async function rememberStaff(p) {
 }
 
 /** Fails the scene if a real value we replaced, a staff name, or a foreign e-mail/phone number is visible. */
-async function assertNoLeaks(p) {
-  if (!p.url().startsWith(ERP)) return;
+async function assertNoLeaks(p, { force = false } = {}) {
+  if (!force && !p.url().startsWith(ERP)) return;
   await rememberStaff(p);
   await fakeTopbarUser(p);
   if (leakOriginals.has('\u0000unmaskable')) throw new Error('a response could not be masked (see the guard list)');

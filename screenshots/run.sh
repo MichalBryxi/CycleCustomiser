@@ -13,7 +13,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 [[ -f "$HERE/config.env" ]] && source "$HERE/config.env"
 
 CDP_PORT="${CDP_PORT:-9240}"
-OUT="${OUT:-$HOME/Downloads/cycle-customiser-screenshots}"
+OUT="${OUT:-$(cd "$HERE/.." && pwd)/docs/screenshots}" # committed, shown in the README
 SESSION="cycle-screens"
 CDP="http://127.0.0.1:$CDP_PORT"
 
@@ -91,7 +91,7 @@ for scene in "$HERE"/scenes/*.js; do
     exit 2
   fi
   # Screenshots of a scene start with its number; old ones go first so nothing stale is left.
-  for old in "$OUT/cycle-customiser-${name:0:2}"-*.png; do [[ -e "$old" ]] && /usr/bin/trash "$old"; done
+  for old in "$OUT/${name:0:2}"-*.png; do [[ -e "$old" ]] && /usr/bin/trash "$old"; done
   result="$(run_script "$scene" "$cfg" 2>&1 || true)"
   result="$(jq -r 'if type == "string" then . else tostring end' <<<"$result" 2>/dev/null || printf '%s' "$result")"
   printf '%s\n' "$result" | sed 's/^/  /'
