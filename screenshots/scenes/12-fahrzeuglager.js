@@ -3,6 +3,5 @@
 const p = await newErpPage('/org/storage/fahrzeuglager');
 await waitAny(p, '#list_button_primary');
 await sleep(1200);
-await shot(p, '12-fahrzeuglager', { mark: [{ selector: '[data-fahrzeuglager-sticker-print], [data-fahrzeuglager-shop-sync]', group: true }],
-  redact: [{ column: 'Standort' }], // holds renter names ("…_RENT <name>")
+await shot(p, '12-fahrzeuglager', { mark: [{ selector: '[data-fahrzeuglager-sticker-print], [data-fahrzeuglager-shop-sync]', group: true }], // holds renter names ("…_RENT <name>")
 });

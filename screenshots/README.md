@@ -53,17 +53,29 @@ selectors, or `{ selector, group: true }` for one outline around all matches.
 
 ## Anonymisation
 
-Personal data is covered with solid black boxes, drawn like the marks (overlay, removed after):
+No black boxes: personal data is replaced **in the ERP's responses**, before the page renders
+it, with consistent fakes ("Anna Muster", "Musterstrasse 12", "3436 Musterstadt",
+`anna.muster@example.com`, "+41 79 000 …", "Filiale C", "Muster AG"). The same real value
+always gets the same fake, so the list, the detail page and the signature greeting agree.
+Everything lives in `anonymise.js`:
 
-- every ERP shot: the Mandant switcher and the logged-in user (top bar);
-- per scene (`redact: [...]`): customer/staff names, addresses, phone numbers, e-mails,
-  ID numbers and free-text comments: e.g. the Kunde / Erfasst durch / Bemerkung columns
-  (DEMO rows stay visible: generated data), the customer block on a rental, the signature
-  dialog's greeting and e-mail, the Mitarbeiter column, Standort (holds renter names).
+- `MASK_JSON`: JSON API fields by endpoint and key path (rental list and detail, contact,
+  signature greeting, staff dropdown, Mandant/company info for the top bar);
+- `MASK_DATATABLES`: legacy DataTables (`AJAX_class.php`) columns by title, read from the
+  page's own DataTables settings (Fahrzeuglager Standort/Einkaufsort, Rechnungen Kunde/Ort);
+- `MASK_CUSTOM`: anything else, as a function (the absence calendar's staff names);
+- the logged-in user's name in the top bar is not in any response, so that one element
+  (`data-cy="dropdown-profile-topbar"`) gets its text swapped in the DOM.
 
-Specs are selectors, `{ column: 'Header text' }` or `{ firstLine: selector }`; see
-`redactionBoxes()` in `prelude.js`. Boxes are clipped to what is visible and cut around open
-dialogs. A spec that matches nothing prints a note, so a renamed column can't leak silently.
+The scene 04 rental list goes further: it is answered with only the extension's DEMO rows.
+The options page's Erfasst-durch regex shows a placeholder (on screen only, not saved).
+
+**Leak check** before every ERP screenshot: the scene fails (and its screenshots are
+trashed) if any real value that was replaced, any staff name (the staff list is loaded once,
+read-only), or any e-mail/phone number that is not one of the fakes is visible anywhere on
+the page, inputs and iframes included. The error says where (frame, element, column) without
+printing the value. A rule that finds nothing to mask (renamed column, changed response)
+also fails the scene instead of passing silently.
 Before a scene runs, its old screenshots are trashed; a failed scene trashes what it saved.
 
 ## Scenes

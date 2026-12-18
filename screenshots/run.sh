@@ -42,12 +42,12 @@ playwright-cli -s="$SESSION" attach --cdp="$CDP" >/dev/null
 run_script() { # <script> <cfg-json>
   local wrapped="$WORK/$(basename "$1")"
   { printf 'async page => {\nconst CFG = %s;\n' "$2"
-    cat "$HERE/prelude.js"
+    cat "$HERE/prelude.js" "$HERE/anonymise.js"
     if [[ "$1" == *preflight.js || "$1" == *health.js ]]; then
       cat "$1"
     else
       printf '\ntry {\n'; cat "$1"
-      printf '\n} catch (error) { log("FAILED:", error.message.split("\\n")[0]); } finally { await cleanup(); }\nreturn out.join("\\n");\n'
+      printf '\n} catch (error) { const lines = error.message.split("\\n"); log("FAILED:", lines[0] + (lines.find((l) => l.includes("waiting for")) ?? "").replace(/^\\s*-?/, " —")); } finally { await cleanup(); }\nreturn out.join("\\n");\n'
     fi
     printf '}\n'
   } >"$wrapped"

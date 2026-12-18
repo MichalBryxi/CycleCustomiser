@@ -8,5 +8,4 @@ await select.click();
 await sleep(800);
 await shot(p, '08-rental-new-erfasst-durch', {
   mark: [{ selector: 'div.multiselect--active', group: true }],
-  redact: ['div.multiselect--active .multiselect__element .multiselect__option span', 'div.multiselect--active .multiselect__single'],
 });

@@ -3,7 +3,11 @@ const p = await newPage({ width: 1280, height: 900 });
 await openExtensionPage(p, 'options.html');
 await p.waitForLoadState('networkidle');
 await sleep(500);
-// The Erfasst-durch filter regex may list staff names.
-const redact = ['#rentalErfasstDurchFilterPattern, [name="rentalErfasstDurchFilterPattern"]'];
-await shot(p, '01-options', { redact });
-await shot(p, '01-options-full', { fullPage: true, redact });
+// The Erfasst-durch filter regex may list staff names: show a placeholder instead. Only the
+// on-screen value changes (no input/change event), so nothing is saved.
+await p.evaluate(() => {
+  for (const input of document.querySelectorAll('#rentalErfasstDurchFilterPattern, [name="rentalErfasstDurchFilterPattern"]'))
+    input.value = 'Anna|Luca';
+});
+await shot(p, '01-options');
+await shot(p, '01-options-full', { fullPage: true });

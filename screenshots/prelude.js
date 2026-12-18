@@ -120,6 +120,7 @@ async function newErpPage(path, size, { setup } = {}) {
   assertSafeUrl(url);
   const p = await newPage(size);
   await guard(p);
+  await installMasking(p); // anonymise.js: personal data is replaced in the responses
   if (setup) await setup(p);
   await p.goto(url, { waitUntil: 'domcontentloaded' });
   if (/\/login|\/auth/i.test(p.url())) throw new Error(`not logged in (landed on ${p.url()})`);
@@ -247,177 +248,28 @@ async function drawMarks(p, marks = []) {
   return boxes.length;
 }
 
-/** Redacted on every ERP screenshot: the Mandant switcher and the logged-in user. */
-const ERP_ALWAYS_REDACT = ['[data-cy="topbar-location-switch"]', '[data-cy="dropdown-profile-topbar"]'];
-
-/**
- * Collects the boxes (top-page viewport coordinates) to black out. A spec is
- *   - a CSS / XPath selector: every visible match, in any frame;
- *   - { column: 'Kunde', skipRows: '[data-cycle-demo-row]' }: the non-empty body cells under
- *     every table header with exactly that text, in any frame (DEMO rows are fake data);
- *   - { firstLine: selector }: only the first text line of the match, e.g. the
- *     "Hi <name>" greeting of the signature dialog.
- * Boxes are clipped to what is really visible (scroll areas, iframe, viewport). A box behind
- * an open dialog is cut around the dialog: it still covers the dimmed (readable!) page, but
- * never paints over the dialog's own content.
- */
-async function redactionBoxes(p, specs, { fullPage = false } = {}) {
-  const counts = specs.map(() => 0);
-  const boxes = [];
-  let occluders = [];
-  for (const frame of p.frames()) {
-    const offset = { x: 0, y: 0 };
-    if (frame !== p.mainFrame()) {
-      const element = await frame.frameElement().catch(() => null);
-      const box = element && (await element.boundingBox().catch(() => null));
-      if (!box) continue;
-      // The frame's content starts inside its border and padding (the ERP pads its iframe).
-      const inset = await element.evaluate((e) => {
-        const cs = getComputedStyle(e);
-        return {
-          x: parseFloat(cs.borderLeftWidth) + parseFloat(cs.paddingLeft),
-          y: parseFloat(cs.borderTopWidth) + parseFloat(cs.paddingTop),
-        };
-      });
-      offset.x = box.x + inset.x;
-      offset.y = box.y + inset.y;
-    }
-    const result = await frame
-      .evaluate(
-        ({ specs, fullPage }) => {
-          const OVERFLOW = /(hidden|auto|scroll|clip)/;
-          const visibleRect = (r, el) => {
-            let { left, top, right, bottom } = r;
-            for (let a = el.parentElement; a && a !== document.documentElement; a = a.parentElement) {
-              const cs = getComputedStyle(a);
-              if (OVERFLOW.test(cs.overflowX) || OVERFLOW.test(cs.overflowY)) {
-                const ar = a.getBoundingClientRect();
-                left = Math.max(left, ar.left); top = Math.max(top, ar.top);
-                right = Math.min(right, ar.right); bottom = Math.min(bottom, ar.bottom);
-              }
-            }
-            left = Math.max(left, 0); right = Math.min(right, innerWidth);
-            if (!fullPage) { top = Math.max(top, 0); bottom = Math.min(bottom, innerHeight); }
-            return right - left > 1 && bottom - top > 1 ? { x: left, y: top, width: right - left, height: bottom - top } : null;
-          };
-          const shown = (el) => {
-            const cs = getComputedStyle(el);
-            return cs.visibility !== 'hidden' && cs.display !== 'none' && el.getClientRects().length > 0;
-          };
-          const byPath = (xpath) => {
-            const snap = document.evaluate(xpath, document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
-            return Array.from({ length: snap.snapshotLength }, (_, i) => snap.snapshotItem(i));
-          };
-          const inDialog = (el) => !!el.closest('.modal.show, [role="dialog"]');
-          const out = specs.map((spec) => {
-            const found = [];
-            const add = (el, rect) => {
-              const r = rect && visibleRect(rect, el);
-              if (r) found.push({ ...r, inDialog: inDialog(el) });
-            };
-            if (typeof spec === 'string') {
-              const els = spec.startsWith('//') ? byPath(spec) : [...document.querySelectorAll(spec)];
-              for (const el of els) if (el instanceof Element && shown(el)) add(el, el.getBoundingClientRect());
-            } else if (spec.column) {
-              for (const th of document.querySelectorAll('table th')) {
-                if (th.innerText.trim().replace(/\s+/g, ' ') !== spec.column) continue;
-                // Some ERP tables put every row in its own <tbody>.
-                for (const row of [...th.closest('table').tBodies].flatMap((b) => [...b.rows])) {
-                  if (spec.skipRows && row.matches(spec.skipRows)) continue;
-                  const cell = row.cells[th.cellIndex];
-                  if (cell && cell.innerText.trim() && shown(cell)) add(cell, cell.getBoundingClientRect());
-                }
-              }
-            } else if (spec.firstLine) {
-              const el = document.querySelector(spec.firstLine);
-              const walker = el && document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-              let node;
-              while (walker && (node = walker.nextNode()) && !node.textContent.trim());
-              if (node) {
-                const range = document.createRange();
-                range.selectNodeContents(node);
-                add(node.parentElement, range.getBoundingClientRect());
-              }
-            }
-            return found;
-          });
-          const dialogs = [...document.querySelectorAll('.modal.show .modal-content, [role="dialog"]')]
-            .map((d) => d.getBoundingClientRect())
-            .filter((r) => r.width > 0 && r.height > 0)
-            .map((r) => ({ x: r.x, y: r.y, width: r.width, height: r.height }));
-          return { out, dialogs };
-        },
-        { specs, fullPage },
-      )
-      .catch(() => null);
-    if (!result) continue;
-    result.out.forEach((found, i) => {
-      counts[i] += found.length;
-      for (const b of found) boxes.push({ ...b, x: b.x + offset.x, y: b.y + offset.y });
-    });
-    if (frame === p.mainFrame()) occluders = result.dialogs;
-  }
-  specs.forEach((spec, i) => {
-    if (!counts[i] && !ERP_ALWAYS_REDACT.includes(spec)) log(`note: redaction ${JSON.stringify(spec)} matched nothing`);
-  });
-  // Cut page boxes around open dialogs (rectangle difference → up to 4 pieces each).
-  let pieces = boxes;
-  for (const o of occluders) {
-    pieces = pieces.flatMap((b) => {
-      if (b.inDialog) return [b];
-      const ox2 = o.x + o.width, oy2 = o.y + o.height, bx2 = b.x + b.width, by2 = b.y + b.height;
-      if (o.x >= bx2 || ox2 <= b.x || o.y >= by2 || oy2 <= b.y) return [b];
-      const parts = [];
-      if (b.y < o.y) parts.push({ x: b.x, y: b.y, width: b.width, height: o.y - b.y });
-      if (by2 > oy2) parts.push({ x: b.x, y: oy2, width: b.width, height: by2 - oy2 });
-      const midTop = Math.max(b.y, o.y), midBottom = Math.min(by2, oy2);
-      if (b.x < o.x) parts.push({ x: b.x, y: midTop, width: o.x - b.x, height: midBottom - midTop });
-      if (bx2 > ox2) parts.push({ x: ox2, y: midTop, width: bx2 - ox2, height: midBottom - midTop });
-      return parts.filter((r) => r.width > 1 && r.height > 1);
-    });
-  }
-  return pieces;
-}
-
-/** Black rectangles over personal data, on top of everything (marks included). */
-async function drawRedactions(p, specs, options) {
-  const all = p.url().startsWith(ERP) ? [...ERP_ALWAYS_REDACT, ...specs] : specs;
-  const boxes = await redactionBoxes(p, all, options);
-  if (!boxes.length) return;
-  await p.evaluate((boxes) => {
-    const layer = document.createElement('div');
-    layer.id = 'cycle-screenshot-redactions';
-    layer.style.cssText = 'position:absolute;left:0;top:0;width:0;height:0;z-index:2147483647;pointer-events:none;';
-    for (const b of boxes) {
-      const box = document.createElement('div');
-      box.style.cssText = `position:absolute;background:#000;left:${b.x + scrollX}px;top:${b.y + scrollY}px;width:${b.width}px;height:${b.height}px;`;
-      layer.append(box);
-    }
-    document.body.append(layer);
-  }, boxes);
-}
-
 async function clearOverlays(p) {
   await p
-    .evaluate(() => ['cycle-screenshot-marks', 'cycle-screenshot-redactions'].forEach((id) => document.getElementById(id)?.remove()))
+    .evaluate(() => document.getElementById('cycle-screenshot-marks')?.remove())
     .catch(() => {});
 }
 
-async function decorate(p, name, mark, redact, options = {}) {
+/** Leak check first (fails the scene if personal data is visible), then the marks. */
+async function decorate(p, name, mark) {
+  await assertNoLeaks(p);
   const drawn = await drawMarks(p, mark);
   if (mark.length && !drawn) log(`note: nothing to mark in ${name}`);
-  await drawRedactions(p, redact, options);
 }
 
-async function shot(p, name, { mark = [], redact = [], ...options } = {}) {
-  await decorate(p, name, mark, redact, { fullPage: !!options.fullPage });
+async function shot(p, name, { mark = [], ...options } = {}) {
+  await decorate(p, name, mark);
   await p.screenshot({ path: file(name), ...options });
   await clearOverlays(p);
   log('saved', file(name));
 }
 
 /** Screenshot of one element plus a margin, so marks around it stay in the picture. */
-async function shotOf(locator, name, { mark = [], redact = [], margin = 24 } = {}) {
+async function shotOf(locator, name, { mark = [], margin = 24 } = {}) {
   const p = locator.page();
   await locator.scrollIntoViewIfNeeded().catch(() => {});
   const box = await locator.boundingBox();
@@ -428,7 +280,7 @@ async function shotOf(locator, name, { mark = [], redact = [], margin = 24 } = {
     width: Math.min(view.width - x, box.width + 2 * margin),
     height: Math.min(view.height - y, box.height + 2 * margin),
   };
-  await decorate(p, name, mark, redact);
+  await decorate(p, name, mark);
   await p.screenshot({ path: file(name), clip });
   await clearOverlays(p);
   log('saved', file(name));
