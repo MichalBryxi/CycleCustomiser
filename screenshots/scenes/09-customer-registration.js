@@ -11,4 +11,3 @@ const mark = [
   '[data-cycle-email-split], [data-cycle-phone-split]',
 ];
 await shot(p, '09-customer-registration', { mark });
-await shot(p, '09-customer-registration-full', { fullPage: true, mark });
