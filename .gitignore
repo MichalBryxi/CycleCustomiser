@@ -9,3 +9,6 @@ build
 *.log
 pnpm-debug.log*
 web-ext.config.ts
+
+# screenshot harness: per-machine config
+screenshots/config.env

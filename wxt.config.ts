@@ -29,7 +29,12 @@ export default defineConfig({
   },
   webExt: {
     startUrls: ['https://erp.app-room.ch'],
-    chromiumArgs: ['--user-data-dir=.wxt/chrome-data'],
+    chromiumArgs: [
+      '--user-data-dir=.wxt/chrome-data',
+      // `pnpm dev:screenshots` sets CDP_PORT so screenshots/run.sh can attach to this
+      // browser (logged-in profile + dev extension) via the Chrome DevTools Protocol.
+      ...(process.env.CDP_PORT ? [`--remote-debugging-port=${process.env.CDP_PORT}`] : []),
+    ],
     binaries: chromiumBinary
       ? {
           chrome: chromiumBinary,

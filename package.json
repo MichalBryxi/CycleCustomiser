@@ -20,7 +20,9 @@
     "postversion": "pnpm build && pnpm zip && git push && git push --tags",
     "release:patch": "npm version patch",
     "release:minor": "npm version minor",
-    "release:major": "npm version major"
+    "release:major": "npm version major",
+    "dev:screenshots": "CDP_PORT=9240 wxt --browser chrome",
+    "screenshots": "./screenshots/run.sh"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.313",

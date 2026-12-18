@@ -13,6 +13,8 @@ pnpm dev          # Start WXT dev workflow; launches Chromium and opens erp.app-
 pnpm build        # Production build → build/chrome-mv3/
 pnpm zip          # Chrome Web Store ZIP
 pnpm clean        # Clean build artifacts
+pnpm dev:screenshots  # pnpm dev + DevTools port 9240, for the screenshot harness
+pnpm screenshots      # Read-only, anonymised feature screenshots → ~/Downloads (see screenshots/README.md)
 pnpm release:patch / release:minor / release:major  # Bump version, build, zip, commit, tag, push
 ```
 
